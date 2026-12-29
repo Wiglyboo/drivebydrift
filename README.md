@@ -1,6 +1,6 @@
 # Dune & Tide
 
-A car battle on a breakable desert island, for one player or several together, in the browser. Capture five flags, then be the last car standing. Eleven power-ups, eleven wasteland vehicles, computer drivers to fill the gaps, cel-shaded.
+A car battle on a breakable desert island, for one player or several together, in the browser. Hold the flag and drive through arches to score, then be the last car standing. Eleven power-ups, eleven wasteland vehicles, computer drivers to fill the gaps, cel-shaded.
 
 Everything is in `index.html`. Host it on any static site (GitHub Pages works) and share the link: everyone who opens it is on the same island.
 
