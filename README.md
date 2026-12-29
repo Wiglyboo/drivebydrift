@@ -2,10 +2,14 @@
 
 A car battle on a breakable 4 km desert island, for one player or several together, in the browser. Two modes:
 
-- **Death race**: three laps of a 2 km track, eight cars. Guns unlock and power-ups drop once the first car finishes lap 1. The finishing place and every wreck pay points, and the most points wins. Leave the track for more than 5 seconds and homing missiles come down on you until you are back on it.
+- **Death race**: three laps of a 4 km track with shortcuts, jumps and wrecking balls, eight cars. Guns unlock once the first car finishes lap 1. The finishing place and every wreck pay points, and the most points wins. Leave the track for more than 5 seconds and homing missiles come down on you until you are back on it.
 - **Zone battle**: race to a marked zone, then wreck everyone in it. Five zones, two minutes each.
 
-Whoever has the most wrecks carries a bounty. A minigun and a missile launcher on every car, eleven power-ups, eleven wasteland vehicles, computer drivers to fill the gaps, cel-shaded.
+Whoever has the most wrecks carries a bounty. A minigun and a missile launcher on every car, three power-ups on the ground (repair, extra nitro, homing missile), eleven wasteland vehicles, computer drivers to fill the gaps, cel-shaded.
+
+A wrecked car comes back at the same place, as a ghost for 3 seconds: it drives, but cannot shoot or be shot.
+
+Standard keys: W A S D drive, Shift brakes, Space is nitro, the mouse aims, left click fires the machine gun, right click a missile (hold it to lock a homing missile), Cmd or F looks back. Everything can be changed under Settings, Controls. Made for laptops and desktops.
 
 Three ways to play:
 
