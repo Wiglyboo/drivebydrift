@@ -1,10 +1,10 @@
 # Dune & Tide
 
-A car battle on a breakable desert island, for one player or several together, in the browser. Hold the flag and drive through arches to score, then be the last car standing. A minigun and a missile launcher on every car, eleven power-ups, eleven wasteland vehicles, computer drivers to fill the gaps, cel-shaded.
+A car battle on a breakable desert island, for one player or several together, in the browser. Race to a marked zone, then wreck everyone in it: five zones, two minutes each, most points wins. A minigun and a missile launcher on every car, eleven power-ups, eleven wasteland vehicles, computer drivers to fill the gaps, cel-shaded.
 
 Everything is in `index.html`. Host it on any static site (GitHub Pages works) and share the link: everyone who opens it is on the same island.
 
-- Tunable values are in the `CONFIG` object at the top of the script: vehicles, island size, how easily things break, stunt points, driving feel.
+- Tunable values are in the `CONFIG` object at the top of the script: vehicles, island size, how easily things break, stunt points, driving feel. The match rules (points, zone size, times) are in `CONFIG.battle`.
 - Multiplayer settings are in `CONFIG.net`. Players meet through free public MQTT brokers (messages are encrypted), then connect directly over WebRTC when their networks allow it. If not, play continues through the brokers. Add your own broker or TURN server there for something more dependable.
 - 3D graphics use [Three.js](https://threejs.org), loaded from a CDN.
 
