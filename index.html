@@ -277,6 +277,7 @@
   <div class="opt"><label for="oVol">Volume</label><div><input id="oVol" type="range" min="0" max="100" step="5"></div></div>
   <div class="opt"><span>Sound</span><div id="oMute"></div></div>
   <div class="opt"><span>Mouse camera</span><div id="oCam"></div><small>The view follows the pointer while you drive.</small></div>
+  <div class="opt"><span>Steering help</span><div id="oHelp"></div><small>Follows the bends a little and keeps you off the edge in a Death race.</small></div>
   <div class="opt"><span>Full screen</span><div id="oFull"></div><small>In full screen, Cmd or Ctrl with W reaches the game. In a window it closes the tab.</small></div>
   <div class="opt"><span>Keys</span><div><button data-open="controls">Change the controls</button></div></div>
   <button class="done" data-close>Done</button></section></div></div>
@@ -286,7 +287,7 @@
   <div class="row"><button class="done" data-close>Done</button><button id="keyReset">Back to standard keys</button></div></section></div></div>
 
 <div class="sheet" id="help" role="dialog" aria-label="How to play" hidden><div><h2>How to play</h2><section>
-  <p class="rules"><b>Death race.</b> Three laps of a 4 km track. Guns unlock once the first car finishes lap 1. Your finishing place and every wreck pay points, and the most points wins. Yellow and black edges mark the shortcuts: narrower, rougher, faster. Leave the track for more than 5 seconds and homing missiles come down on you until you are back on it.</p><p class="rules"><b>Zone battle.</b> Race to the marked zone, then wreck everyone in it. Five zones, two minutes each. Staying outside costs you points.</p><p class="rules">The driver with the most wrecks carries a bounty. Drive over a power-up to take it: <b>repair</b> and <b>extra nitro</b> work at once, <b>homing missiles</b> stay on board, two at most. After a wreck you are a ghost for 3 seconds: you can drive, but not shoot or be shot.</p>
+  <p class="rules"><b>Death race.</b> Three laps of a 4 km track. Guns unlock once the first car has done 1 km. Your finishing place and every wreck pay points, and the most points wins. Yellow and black edges mark the shortcuts: narrower, rougher, faster. Leave the track for more than 5 seconds and homing missiles come down on you until you are back on it.</p><p class="rules"><b>Zone battle.</b> Race to the marked zone, then wreck everyone in it. Five zones, two minutes each. Staying outside costs you points.</p><p class="rules">The driver with the most wrecks carries a bounty. Drive over a power-up to take it: <b>repair</b> and <b>extra nitro</b> work at once, <b>homing missiles</b> stay on board, two at most. After a wreck you are a ghost for 3 seconds: you can drive, but not shoot or be shot.</p>
   <dl class="keys" id="helpKeys"></dl>
   <dl class="keys fingers">
     <dt><kbd>Left thumb</kbd></dt><dd>Steer</dd>
@@ -339,8 +340,9 @@ const CONFIG = {
   },
   steering: {
     slowTurn: 1.9,          // turn rate at low speed, rad/s
-    fastTurn: 1.02,         // turn rate at top speed, rad/s
-    response: 7,            // how quickly the truck answers the wheel
+    sideForce: 34,          // hardest cornering, m/s2: the faster you go, the calmer the wheel
+    help: 1,                // steering help in a Death race: follows the bend a little and holds you in at the edges (0 = none). Players can switch it off
+    response: 11,           // how quickly the truck answers the wheel
     wheelAngle: 0.52,       // visible front wheel angle
     selfAlign: 1.15,        // pulls the nose back to the direction of travel (higher = more forgiving)
   },
@@ -389,7 +391,7 @@ const CONFIG = {
   },
   // grip = sideways grip, drag = slowdown, speed = share of top speed, color = dust
   surfaces: {
-    trail: { name: 'Packed trail',  grip: 5.6, drag: 0.00, speed: 1.00, dust: 0.75, color: [.97, .85, .65] },
+    trail: { name: 'Packed trail',  grip: 7.4, drag: 0.00, speed: 1.00, dust: 0.75, color: [.97, .85, .65] },
     ramp:  { name: 'Ramp',          grip: 6.6, drag: 0.00, speed: 1.00, dust: 0.00, color: [.8, .7, .6] },
     sand:  { name: 'Loose sand',    grip: 3.1, drag: 0.06, speed: 0.90, dust: 1.00, color: [.98, .88, .69] },
     pan:   { name: 'Hard pan',      grip: 5.2, drag: 0.00, speed: 1.05, dust: 0.60, color: [.99, .91, .75] },
@@ -401,7 +403,7 @@ const CONFIG = {
     minigun:  { shots: 100, rate: 14, cooldown: 6, damage: 1.2, range: 95, spread: .02, breaks: 1.0 },   // rate = shots per second, breaks = heaviest thing bullets can smash, tonnes
     launcher: { shots: 5, rate: 1.7, cooldown: 6, damage: 17, range: 130, speed: 85, radius: 6 },
     coolDelay: 1.2, coolSeconds: 5,                      // not firing for coolDelay seconds starts to cool a gun; a hot one needs this long
-    botDamage: 0.5,         // share of the damage computer drivers do with guns
+    botDamage: 0.4,         // share of the damage computer drivers do with guns
   },
   battle: {
     zones: 5,               // zones in a match
@@ -420,7 +422,7 @@ const CONFIG = {
     botSkill: 0.6,          // 0 = harmless, 1 = nasty
     nitroStart: 0.33, nitroGain: 1.0, dodgeWindow: 1.0,  // hit nitro this many seconds before a missile lands to dodge it
     pickupSeconds: 8, pickupGap: 62,                     // seconds until something new lies there, metres between them in the open
-    fixShare: .4, superSeconds: 3, superSpeed: 1.4,                    // Super nitro: this many times the normal nitro speed
+    fixShare: .4, superSeconds: 3, superSpeed: 1.2,                    // Super nitro: this many times the normal nitro speed
     health: { Pickup: 100, Rig: 160, Brute: 130, Interceptor: 85, Scrapper: 125, Buggy: 80, Rally: 90, Hotrod: 85, Hearse: 115, Camper: 115, Bus: 180 },
     ramDamage: 1.35, ramFrom: 5, ramMax: 45, botRam: 0.6, // health per m/s of impact above ramFrom, most one hit can take, share for computer drivers
     missileDamage: 38, drumDamage: 34, missileRadius: 10, missileSpeed: 66, missileTurn: 2.6,
@@ -430,12 +432,12 @@ const CONFIG = {
   camera: {
     zoom: 1.0,              // LOWER = CLOSER (0.7 is close, 1.4 is far)
     views: [                // the C key steps through these (metres)
+      { name: 'Race view',     back: 10.5, height: 4.7, lookAhead: 13, fov: 60, turn: 20, shift: 0, lag: 5.5, lead: .22, rise: .3 },   // turn, shift: how much the pointer moves it; lag: higher = follows quicker; lead: looks into the bend; rise: how much it climbs over buildings
       { name: 'Drone view',    back: 17, height: 25, lookAhead: 5 },
-      { name: 'Chase view',    back: 15, height: 7.5, lookAhead: 9 },
       { name: 'Top-down view', back: 6,  height: 44, lookAhead: 5 },
     ],
-    mouseTurn: 75,          // degrees the camera turns when the pointer is at the left or right edge (0 = never)
-    mouseShift: 9,          // metres it slides toward the pointer
+    mouseTurn: 35,          // degrees the camera turns when the pointer is at the left or right edge (0 = never)
+    mouseShift: 6,          // metres it slides toward the pointer
     mouseLag: 5,            // lower = lazier
     turnLag: 2.6,           // lower = lazier swing into corners
     moveLag: 9,             // lower = the camera trails further behind
@@ -466,18 +468,20 @@ const CONFIG = {
     offSeconds: 5,          // seconds off the track before homing missiles come down on you
     skyEvery: 2.5, skyDamage: 0.35,                      // seconds between them, share of your full health each one takes
     place: [100, 75, 60, 50, 40, 30, 20, 10],            // points for the finishing place. Wrecks pay battle.killZone on top
+    gunsAt: .25,            // guns go live when the first car has done this share of a lap
+    pace: [.12, .22, 260],  // computer drivers far ahead slow down this much, far behind they speed up this much; metres for the full effect
     maxSeconds: 580, lastSeconds: 60, endSeconds: 16,    // longest race, time the others get after the first car is home, final standings
     botGrip: 15,            // how hard computer drivers dare to corner, m/s2
     skip: 150,              // metres you can miss by driving across the sand before you have to go back
     cars: 8, boxEvery: 330, // cars on the grid, metres between rows of power-ups
     hills: [[.30, .035, 6], [.455, .03, 5], [.63, .035, 7], [.77, .03, 5], [.90, .045, 6]],   // where, half length (shares of a lap), metres high
-    pads: [[.066, 0], [.232, -9], [.345, 8], [.505, -8], [.61, 0], [.84, 9], [.935, -8], [.30, 0, 'canyon'], [.72, 0, 'barn'], [.12, 0, 'bones']],   // boost pads: where, metres left of the middle, on which shortcut
+    pads: [[.066, 0], [.232, -9], [.345, 8], [.505, -8], [.61, 0], [.84, 9], [.77, 6], [.30, 0, 'canyon'], [.72, 0, 'barn'], [.12, 0, 'bones']],   // boost pads: where, metres left of the middle, on which shortcut
     padSeconds: 1.1,
     ball: { at: [.272, .318], side: [-13, 0, 13], high: 14, rope: 11.6, swing: 1.05, seconds: 3.6, damage: 14, push: 17 },   // wrecking balls: where they hang, height, length and time of a swing
-    ramps: [[.0358, 14.5, 'hump', 12, 26, 2.8], [.0358, -14.5, 'hump', 12, 26, 2.8], [.155, 8, 'kick', 11, 13, 2.6], [.355, -10, 'kick', 11, 13, 2.6], [.425, 0, 'hump', 14, 24, 2.4], [.595, 11, 'kick', 11, 13, 2.6], [.665, -11, 'kick', 11, 13, 2.6], [.755, -13, 'kick', 11, 14, 3], [.755, 0, 'kick', 11, 14, 3], [.755, 13, 'kick', 11, 14, 3], [.88, 10, 'hump', 12, 24, 2.4], [.965, 0, 'kick', 13, 15, 3], [.42, 0, 'kick', 11, 15, 2.9, 'canyon']],   // where (share of a lap), metres left of the middle, shape, width, length, height, shortcut
-    blocks: [[.095, 12, 'tyres'], [.118, 0, 'bus'], [.128, 1, 'box'], [.138, 0, 'bus'], [.148, -1, 'box'], [.172, -11, 'wreck'], [.186, 9, 'barrels'], [.2, -4, 'crates'], [.256, 12, 'wreck'], [.295, -14, 'barrels'], [.295, 6, 'tyres'],
-      [.382, 9, 'box'], [.396, -9, 'boxes'], [.41, 9, 'boxes'], [.445, -10, 'boxes'], [.46, 10, 'box'], [.475, -4, 'barrels'], [.525, 7, 'tyres'], [.543, -8, 'crates'], [.562, 8, 'tyres'], [.58, -6, 'barrels'], [.625, 0, 'wall'], [.645, 0, 'wall'], [.685, 8, 'wreck'],
-      [.722, 9, 'wreck'], [.735, -9, 'crates'], [.785, 0, 'bus'], [.8, 11, 'barrels'], [.815, -9, 'tyres'], [.862, -10, 'box'], [.895, -2, 'box'], [.907, -2, 'box'], [.919, -2, 'box'], [.945, 8, 'wreck'],
+    ramps: [[.0358, 14.5, 'hump', 12, 26, 2], [.0358, -14.5, 'hump', 12, 26, 2], [.078, 8, 'kick', 11, 13, 1.7], [.355, -10, 'kick', 11, 13, 1.7], [.572, 0, 'hump', 14, 24, 1.8], [.945, -13, 'kick', 11, 14, 2], [.945, 0, 'kick', 11, 14, 2], [.945, 13, 'kick', 11, 14, 2], [.885, 10, 'hump', 12, 24, 1.8], [.42, 0, 'kick', 11, 15, 2.2, 'canyon']],   // where (share of a lap), metres left of the middle, shape, width, length, height, shortcut
+    blocks: [[.095, 12, 'tyres'], [.118, 0, 'bus'], [.138, 0, 'bus'], [.172, -11, 'wreck'], [.186, 9, 'barrels'], [.2, -4, 'crates'], [.256, 12, 'wreck'], [.295, -14, 'barrels'], [.295, 6, 'tyres'],
+      [.382, 9, 'box'], [.41, 9, 'boxes'], [.46, 10, 'box'], [.475, -4, 'barrels'], [.525, 7, 'tyres'], [.543, -8, 'crates'], [.54, 8, 'tyres'], [.58, -6, 'barrels'], [.625, 0, 'wall'], [.645, 0, 'wall'], [.685, 8, 'wreck'],
+      [.722, 9, 'wreck'], [.735, -9, 'crates'], [.785, 0, 'bus'], [.8, 11, 'barrels'], [.815, -9, 'tyres'], [.905, -2, 'box'], [.919, -2, 'box'],
       [.3, 0, 'wall', 'barn'], [.36, 0, 'wall', 'barn'], [.5, 3, 'crates', 'barn'], [.62, 0, 'wall', 'barn'], [.53, -2.5, 'wreck', 'canyon'], [.53, 3, 'wreck', 'canyon'], [.57, 0, 'barrels', 'canyon'], [.42, 3.5, 'spikes', 'bones'], [.56, -3.5, 'crates', 'bones'], [.7, 3.5, 'barrels', 'bones']],
   },
   lobby: {
@@ -685,11 +689,12 @@ const smallCamps = () => {                     // small nameless camps: some bes
    count as the s they lead to, so the race order stays right whichever way a car goes. */
 const LAP = { w: CONFIG.race.width / 2, pts: [], len: 0, grid: new Map(), cutGrid: new Map(), cuts: [], things: [] };
 {
-  const K = .957, line = (P, closed, step) => {
+  const soft = P => { const C = new THREE.CatmullRomCurve3(P.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal'); C.arcLengthDivisions = 2000; let Q = C.getSpacedPoints(400); Q.pop(); Q = Q.map(p => [p.x, p.z]); const n = Q.length; for (let i = 0; i < 90; i++) Q = Q.map((q, j) => [0, 1].map(k => (Q[(j + n - 1) % n][k] + 2 * q[k] + Q[(j + 1) % n][k]) / 4)); return Q.filter((q, i) => i % 5 === 0); };   // takes the sharpness out of the bends
+  const K = .998, line = (P, closed, step) => {
     const C = new THREE.CatmullRomCurve3(P.map(([x, z]) => new THREE.Vector3(x * K, 0, z * K)), closed, 'centripetal'); C.arcLengthDivisions = 2000; const L = C.getLength(), n = Math.round(L / step), Q = C.getSpacedPoints(n); if (closed) Q.pop();
     const O = Q.map((p, i) => ({ x: p.x, z: p.z, h: campHeight(p.x, p.z, inland(p.x, p.z)), s: i / n * L })), m = O.length; O.forEach((p, i) => { const q = O[closed ? (i + 1) % m : Math.min(i + 1, m - 1)], o = O[closed ? (i + m - 1) % m : Math.max(i - 1, 0)]; p.next = q; p.dx = q.x - p.x; p.dz = q.z - p.z; p.len2 = p.dx * p.dx + p.dz * p.dz || 1; p.yaw = Math.atan2(q.x - o.x, q.z - o.z); }); return [O, L];
   }, index = (grid, P, m) => { for (const p of P) for (let a = Math.floor((p.x - m) / 48); a <= Math.floor((p.x + m) / 48); a++) for (let b = Math.floor((p.z - m) / 48); b <= Math.floor((p.z + m) / 48); b++) { const k = gkey(a, b); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(p); } };
-  const [P, L] = line([[0, -150], [0, 0], [0, 150], [0, 268], [44, 366], [150, 404], [270, 396], [340, 336], [352, 246], [372, 150], [440, 84], [540, 74], [628, 104], [676, 190], [686, 310], [736, 432], [846, 468], [944, 424], [972, 330], [944, 236], [884, 168], [880, 70], [950, -10], [972, -120], [944, -250], [838, -330], [712, -292], [622, -206], [520, -146], [424, -176], [392, -268], [388, -372], [338, -462], [236, -486], [120, -470], [40, -404], [4, -290]], true, 8), n = P.length;
+  const [P, L] = line(soft([[0, -150], [0, 0], [0, 150], [0, 268], [44, 366], [150, 404], [270, 396], [340, 336], [352, 246], [372, 150], [440, 84], [540, 74], [628, 104], [676, 190], [686, 310], [736, 432], [846, 468], [944, 424], [972, 330], [944, 236], [884, 168], [880, 70], [950, -10], [972, -120], [944, -250], [838, -330], [712, -292], [622, -206], [520, -146], [424, -176], [392, -268], [388, -372], [338, -462], [236, -486], [120, -470], [40, -404], [4, -290]]), true, 8), n = P.length;
   for (let pass = 0; pass < 40; pass++) { const h = P.map(p => p.h); P.forEach((p, i) => { p.h = Math.max(1.8, (h[(i + n - 1) % n] + h[(i + 1) % n] + h[i]) / 3); }); }
   for (const [u, w, a] of CONFIG.race.hills) for (const p of P) { const d = Math.abs(p.s / L - u) / w; if (d < 1) p.h += a * (.5 + .5 * Math.cos(d * Math.PI)); }
   P.forEach((p, i) => { p.bend = wrapPi(P[(i + 3) % n].yaw - P[(i + n - 3) % n].yaw) / (6 * L / n); }); P.forEach((p, i) => { let b = 0; for (let k = -4; k <= 4; k++) b += P[(i + n + k) % n].bend; p.bank = clamp(-b, -.11, .11); });   // bend = 1 / radius, positive = turning left; the outside of a bend is higher
@@ -698,9 +703,10 @@ const LAP = { w: CONFIG.race.width / 2, pts: [], len: 0, grid: new Map(), cutGri
     const [Q, l] = line(c.p, false, 7), A = lapMain(Q[0].x, Q[0].z), from = A.s, ha = A.h, B = lapMain(Q[Q.length - 1].x, Q[Q.length - 1].z), to = B.s, hb = B.h; for (let pass = 0; pass < 25; pass++) { const h = Q.map(p => p.h); Q.forEach((p, i) => { const o = Math.min(i, Q.length - 1 - i); p.h = o < 4 ? i < 4 ? ha : hb : Math.max(1.8, (h[i - 1] + h[i + 1] + h[i]) / 3); }); }
     const C = { name: c.name, w: c.w, pts: Q, len: l, from, to }; Q.pop(); for (const p of Q) p.cut = C; LAP.cuts.push(C); index(LAP.cutGrid, Q, 50);
   }
+  { const raw = P.map(p => Math.abs(p.bend) > .0036 ? -Math.sign(p.bend) : 0); P.forEach((p, i) => { let r = 0; for (let k = 0; k < 4 && !r; k++) r = raw[(i + k) % n] || raw[(i + n - k) % n]; if (r) for (const e of [LAP.w, LAP.w + 6]) { const c = lapCut(p.x + Math.cos(p.yaw) * r * e, p.z - Math.sin(p.yaw) * r * e); if (c.cut && c.dist < c.cut.w + 9) r = 0; } p.rail = r; }); }   // which side has a rail there: 1 = left, -1 = right
 }
 function lapMain(x, z) {                       // nearest bit of the main track, up to about 80 m away
-  const o = lapm; o.dist = 999; const G = LAP.grid.get(gkey(Math.floor(x / 48), Math.floor(z / 48))); if (G) for (const p of G) { const px = x - p.x, pz = z - p.z, t = clamp((px * p.dx + pz * p.dz) / p.len2, 0, 1), d = Math.hypot(px - p.dx * t, pz - p.dz * t); if (d < o.dist) { o.dist = d; o.side = px * p.dz - pz * p.dx >= 0 ? d : -d; o.s = p.s + t * LAP.len / LAP.pts.length; o.h = lerp(p.h, p.next.h, t) + clamp(o.side, -LAP.w - 3, LAP.w + 3) * lerp(p.bank, p.next.bank, t); } }
+  const o = lapm; o.dist = 999; const G = LAP.grid.get(gkey(Math.floor(x / 48), Math.floor(z / 48))); if (G) for (const p of G) { const px = x - p.x, pz = z - p.z, t = clamp((px * p.dx + pz * p.dz) / p.len2, 0, 1), d = Math.hypot(px - p.dx * t, pz - p.dz * t); if (d < o.dist) { o.dist = d; o.p = p; o.side = px * p.dz - pz * p.dx >= 0 ? d : -d; o.s = p.s + t * LAP.len / LAP.pts.length; o.h = lerp(p.h, p.next.h, t) + clamp(o.side, -LAP.w - 3, LAP.w + 3) * lerp(p.bank, p.next.bank, t); } }
   return o;
 }
 function lapCut(x, z) {                        // nearest bit of a shortcut, up to about 40 m away
@@ -1141,7 +1147,8 @@ function buildChunk(c, cx, cz) {
     for (let b = 0; b < W.length; b++) { const w = W[b]; if (w < .01) continue; const Q = BIOMES[b], H1 = hi; R += w * lerp(lerp(Q.low.r, Q.high.r, H1), Q.steep.r, steep); Gr += w * lerp(lerp(Q.low.g, Q.high.g, H1), Q.steep.g, steep); B += w * lerp(lerp(Q.low.b, Q.high.b, H1), Q.steep.b, steep);  }
     const S = SAND.beach, D = SAND.bed, u = smooth(0, 20, -d);
     C[i * 3] = lerp(lerp(S.r, D.r, u), R, k); C[i * 3 + 1] = lerp(lerp(S.g, D.g, u), Gr, k); C[i * 3 + 2] = lerp(lerp(S.b, D.b, u), B, k);
-    const rd = roadNear(x, z); if (lapNear(x, z).dist > LAP.w + 2) for (const t of campsNear(x, z)) rd.dist += 9 * (1 - smooth(-26, 6, Math.hypot(x - t.X, z - t.Z) - t.r)); I[i * 4] = d; I[i * 4 + 1] = rd.side; I[i * 4 + 2] = rd.dist; I[i * 4 + 3] = 1 - steep;
+    const lq = lapNear(x, z).dist; if (lq < LAP.w + 5) { const k = 1 - smooth(LAP.w - 1, LAP.w + 5, lq); C[i * 3] *= 1 - .17 * k; C[i * 3 + 1] *= 1 - .24 * k; C[i * 3 + 2] *= 1 - .28 * k; }
+    const rd = roadNear(x, z); if (lq > LAP.w + 2) for (const t of campsNear(x, z)) rd.dist += 9 * (1 - smooth(-26, 6, Math.hypot(x - t.X, z - t.Z) - t.r)); I[i * 4] = d; I[i * 4 + 1] = rd.side; I[i * 4 + 2] = rd.dist; I[i * 4 + 3] = 1 - steep;
     WI[i * 2] = d; WI[i * 2 + 1] = h;
   }
   for (const a of Object.values(G)) a.needsUpdate = true; c.water.geometry.attributes.aInfo.needsUpdate = true; c.water.visible = low < 0.35 && inland(x0 + CHUNK / 2, z0 + CHUNK / 2) < 200;
@@ -1171,7 +1178,7 @@ const OBST = [];                               // what stands in the battlegroun
   const put = (big, type, s, side, turn, o = {}, k = 1, r = 0) => { const at = lapAt(s, side), [x, z] = at; if (r) { if (!clear(x, z, r)) return false; OBST.push([x, z, r]); } add(big, type, at, turn, o, k); return true; };
   // on the track. Everything here can be dodged, smashed or driven through
   for (const [u, side, kind, name] of CONFIG.race.blocks) {
-    const C = name && LAP.cuts.find(c => c.name === name), at = (ds, dw) => C ? cutAt(C, u * C.len + ds, side + dw) : lapAt(u * L + ds, side + dw), [x, z] = at(0, 0), r = kind === 'box' ? 3 : kind === 'boxes' ? 2.6 : kind === 'wall' ? 0 : 3.4; if (r) OBST.push([x, z, r + 2]); if (!C && r) LAP.things.push([u * L, side, r]); if (C && r) (C.things ||= []).push([u * C.len, side]);
+    const C = name && LAP.cuts.find(c => c.name === name), at = (ds, dw) => C ? cutAt(C, u * C.len + ds, side + dw) : lapAt(u * L + ds, side + dw), [x, z] = at(0, 0), r = kind === 'box' ? 3 : kind === 'boxes' ? 2.6 : kind === 'wall' ? 0 : 3.4; if (r) OBST.push([x, z, r + 2]); if (!C && r) LAP.things.push([u * L, side, r, /^(bus|box|boxes)$/.test(kind)]); if (C && r) (C.things ||= []).push([u * C.len, side]);
     if (kind === 'wreck') add(1, 'wreck', at(0, 0), R() * TAU, { tint: pick(TINTS.rust, R()), sink: .1 });
     else if (kind === 'bus') add(1, 'bus', at(0, 0), (R() - .5) * .3, { tint: pick(TINTS.bus, R()), sink: .2 });
     else if (kind === 'box') add(1, 'container', at(0, 0), 0, rust());
@@ -1184,7 +1191,7 @@ const OBST = [];                               // what stands in the battlegroun
   const yard = ['shed', 'shedB', 'container', 'shed', 'barn', 'shedB', 'ruin', 'container', 'shed', 'bus', 'shedB', 'watch', 'shed', 'tank', 'container', 'tanker', 'shed', 'windpump'], size = { barn: 6.5, bus: 5, tanker: 5, container: 5, watch: 3, tank: 3, windpump: 3 }; let q = 0;
   for (let s = 22; s < L; s += 22) for (const e of [1, -1]) { if (R() < .25) continue; const t = yard[q++ % yard.length], r = size[t] || 4.8, side = e * (W0 + r + 2 + R() * R() * 12), long = t === 'bus' || t === 'tanker' || t === 'container'; put(1, t, s + R() * 6, side, long ? (R() - .5) * .4 : (e > 0 ? -1 : 1) * Math.PI / 2 + (R() - .5) * .5, { sink: t === 'bus' ? .25 : t === 'tanker' ? .3 : .05, tilt: (R() - .5) * .04, ...(t === 'bus' ? { tint: pick(TINTS.bus, R()) } : t === 'container' ? { tint: pick(TINTS.box, R()) } : {}) }, 1, r); }
   for (let s = 0; s < L; s += 3.8) { const b = lapAt(s)[3], e = b > 0 ? -1 : 1; if (Math.abs(b) > .0105) put(0, 'tyres', s, e * (W0 + 1.7), R() * TAU, {}, 1.1, .1); }   // tyre walls on the outside of the bends
-  for (let s = 18; s < L; s += 40) for (const e of [1, -1]) put(0, 'flag', s, e * (W0 + 1.2), 0, {}, 1, .1);
+  for (let s = 18; s < L; s += 24) for (const e of [1, -1]) if (lapMain(...lapAt(s, e * W0)).p.rail !== e) put(0, 'flag', s, e * (W0 + 1.2), 0, {}, 1, .1);
   for (const C of LAP.cuts) for (let a = 14; a < C.len - 10; a += 13) for (const e of [1, -1]) { const at = cutAt(C, a, e * (C.w + 1.7)); if (lapMain(at[0], at[1]).dist < W0 + 3) continue; const k = C.name === 'bones' ? 'spikes' : C.name === 'barn' ? (a / 13 | 0) % 2 ? 'crate' : 'barrel' : (a / 13 | 0) % 3 ? 'spikes' : 'tyres'; OBST.push([at[0], at[1], 2]); add(0, k, at, Math.PI / 2, k === 'barrel' ? { tint: pick(TINTS.barrel, R()) } : {}); }
 }
 CAMPS.forEach((c, ci) => {
@@ -1637,6 +1644,15 @@ function setTruck(x, z, yaw) {                 // put the truck somewhere, stand
   Object.assign(truck, { x, z, yaw, vx: 0, vy: 0, vz: 0, yawRate: 0, slide: 0, heaveV: -1.5, grounded: true, airTime: 0, flip: 0, barrel: 0, flipV: 0, barrelV: 0, spun: 0 });
   truck.groundY = truck.y = truck.fly = supportAt(x, z, 1e3); cam.yaw = yaw; Tracks.lift();
 }
+const Help = {                                 // worked out once per frame for your own car
+  on: false, rate: 0, push: 0, nx: 0, nz: 0,
+  update() {
+    this.on = false; this.push = this.rate = 0; const T = truck; if (!CONFIG.steering.help || !Race.on || game.mode !== 'play' || Me.dead) return; const q = lapNear(T.x, T.z), C = q.cut, W = LAP.w, edge = C ? q.dist < W ? (q.dist / W - 1) * C.w : q.dist - W : q.dist - W; if (edge > 9) return;
+    const s = q.s, side = q.side, w = Race.way(q), a = wrapPi(w - T.yaw); if (Math.abs(a) > 1) return; this.on = true; const v = T.speed, k = C ? clamp(wrapPi(cutAt(C, (s - C.from) / (C.to - C.from) * C.len + 14)[2] - w) / 14, -.02, .02) : lapAt(s + 8)[3];
+    this.rate = k * v * .55 + (input.steer ? 0 : clamp(a, -.3, .3) * 1.1);
+    const e = edge + (C ? 2 : 4), mouth = C ? 0 : lapCut(T.x, T.z), sg = Math.sign(side) || 1; this.nx = -Math.cos(w) * sg; this.nz = Math.sin(w) * sg; if (e > 0 && !(mouth && mouth.cut && mouth.dist < mouth.cut.w + 5)) { const f = Math.min(1, e / 5); if (T.vx * this.nx + T.vz * this.nz < 2) { this.push = 30 * f; this.rate -= sg * .5 * f; } }
+  },
+};
 let lastReset = -1e9;
 function resetTruck() {                        // R: stand the truck up; press again (or in the sea) for the nearest road
   const now = performance.now(), again = now - lastReset < 2500; lastReset = now; if (!again && truck.depth < .5) { setTruck(truck.x, truck.z, truck.yaw); return; }
@@ -1664,7 +1680,7 @@ function stepTruck(h, input) {
   const sin = Math.sin(T.yaw), cos = Math.cos(T.yaw);
   let vF = T.vx * sin + T.vz * cos, vL = T.vx * cos - T.vz * sin;                // forward, left
   const v0 = vF;
-  T.steer += clamp(input.steer - T.steer, -h * (input.steer ? 5.5 : 8), h * (input.steer ? 5.5 : 8));
+  { const back = input.steer * T.steer < 0 || !input.steer, k = h * (back ? 14 : Math.abs(T.steer) < .5 ? 8 : 3); T.steer += clamp(input.steer - T.steer, -k, k); }   // a tap is a small correction, holding the key is a full turn, letting go straightens at once
 
   // wheels on the ground (or on a ramp)
   const wh = T.wheelH;
@@ -1683,7 +1699,7 @@ function stepTruck(h, input) {
       if (vF > 0.6) { vF = Math.max(0, vF - C.brake * input.brake * h); T.braking = true; }
       else if (vF > -C.reverseSpeed / 3.6 && !input.hand) vF -= C.engine * 0.7 * input.brake * h;
     } else if (vF < 0 && input.throttle > 0) vF += C.brake * 0.5 * h;
-    if (input.hand && vF > .6 && game.mode !== 'title') { const k = 1 - .72 * Math.min(1, Math.abs(input.steer) * 1.4); vF = Math.max(0, vF - (C.brake + C.engine * (input.throttle > 0 ? 1 : 0)) * k * h); T.braking = true; }   // the brake: straight on it stops you hard, with the wheel turned it makes the car slide
+    if (input.hand && vF > .6 && game.mode !== 'title') { const k = 1 - .86 * Math.min(1, Math.abs(input.steer) * 1.4); vF = Math.max(0, vF - (C.brake + C.engine * (input.throttle > 0 ? 1 : 0)) * k * h); T.braking = true; }   // the brake: straight on it stops you hard, with the wheel turned it makes the car slide
     if (vF > top) vF += (top - vF) * damp(slowed(T) < 1 ? 5 : 1.1, h);
     vF *= Math.exp(-(surf.drag + T.depth * 1.1 + (input.throttle || input.brake ? 0 : C.coastDrag * (1.35 - heavy(car))) + (input.hand ? 0.28 : 0)) * h);
 
@@ -1700,14 +1716,15 @@ function stepTruck(h, input) {
     else { vF -= 9.8 * gF * (gF > 0.35 ? 1.2 : 0.6) * h; vL -= 9.8 * gL * 0.32 * h; }
 
     // --- steering ---
-    const sp = Math.abs(vF), turn = lerp(S.slowTurn, S.fastTurn, clamp(sp / (C.topSpeed / 3.6), 0, 1));
+    const sp = Math.abs(vF), turn = Math.min(S.slowTurn, S.sideForce / Math.max(sp, 5));
     let rate = T.steer * turn * car.turn * clamp(vF / 7, -1, 1) * lerp(1, D.handbrakeTurn, T.slide);
     if (vF > 2) rate += clamp(T.slip, -1, 1) * S.selfAlign * lerp(0.6, 1, Math.abs(T.slip));
+    if (Help.on && !input.hand && vF > 8) { rate += Help.rate; vL += Help.push * (Help.nx * cos - Help.nz * sin) * h; vF += Help.push * (Help.nx * sin + Help.nz * cos) * h; }
     T.yawRate += (rate - T.yawRate) * damp(S.response * lerp(1, 0.55, T.slide), h);
   } else {                                     // in the air: spin, flip and roll
     T.boosting = T.braking = false; T.slide *= Math.exp(-h);
     const trick = input.hand && T.airTime > .12, roll = trick && Math.abs(input.steer) > .1;
-    T.yawRate += ((trick ? 0 : input.steer * A.spin * car.air) - T.yawRate) * damp(trick || input.steer ? 6 : 1.5, h);
+    T.yawRate += ((trick ? 0 : input.steer * .7 + (vF > 5 ? clamp(Math.atan2(vL, vF), -1, 1) * 2.5 : 0)) - T.yawRate) * damp(trick || input.steer ? 6 : 1.5, h);
     const wantF = trick && !roll ? (input.brake ? -A.flip : A.flip) * car.air : 0, wantB = roll ? -input.steer * A.roll * car.air : 0;
     T.flipV += (wantF - T.flipV) * damp(9, h); T.barrelV += (wantB - T.barrelV) * damp(9, h);
     T.flip += T.flipV * h; T.barrel += T.barrelV * h; T.spun += T.yawRate * h;
@@ -1723,7 +1740,7 @@ function stepTruck(h, input) {
   const out = smooth(1.0, 2.6, T.depth) * 26; if (out) { const r = Math.hypot(T.x, T.z) || 1; T.vx -= T.x / r * out * h; T.vz -= T.z / r * out * h; }
 
   T.x += T.vx * h; T.z += T.vz * h;
-  collide(T); ram(Me); if (Me.dead) return;
+  collide(T); rails(T, car); ram(Me); if (Me.dead) return;
 
   // --- height, jumps and landings ---
   const groundV = clamp((gy - T.groundY) / h, -30, Math.min(19, 1 + T.speed * .75)); T.groundY = gy;
@@ -1769,8 +1786,15 @@ function touching(s, px, pz, R) {              // circle against a circle or a r
 }
 function bounceOff(T, o, pen) {                // solid contact: push out, rebound, maybe spin a little
   const nx = hitN.x, nz = hitN.z, k = CONFIG.truck; T.x += nx * pen; T.z += nz * pen; const vn = T.vx * nx + T.vz * nz; if (vn >= 0) return;
-  T.vx -= nx * vn * (1 + k.bounce); T.vz -= nz * vn * (1 + k.bounce);
+  const v0 = Math.hypot(T.vx, T.vz); T.vx -= nx * vn * (1 + k.bounce); T.vz -= nz * vn * (1 + k.bounce);
+  if (v0 > 9) { let tx = -nz, tz = nx, d = T.vx * tx + T.vz * tz; if (Math.abs(d) < 1) d = Math.sin(T.yaw) * tx + Math.cos(T.yaw) * tz || .1; if (d < 0) { tx = -tx; tz = -tz; d = -d; } const v = Math.max(d, v0 * .62); T.vx = tx * v + nx * 2; T.vz = tz * v + nz * 2; T.yaw += clamp(wrapPi(Math.atan2(tx, tz) - T.yaw), -.6, .6) * .5; }   // glance off and carry on along it, instead of standing still in front of it
   if (vn < -2.5 && !(T.hitCool > 0)) { T.hitCool = 0.4; T.heaveV += 1.4; T.yawRate += clamp((nx * Math.cos(T.yaw) - nz * Math.sin(T.yaw)) * o * -vn * 0.05, -1, 1); if (T === truck) { cam.shake = clamp(-vn * 0.03, 0.1, 0.6); Sound.thud(-vn / 16); landDust(4); } }
+}
+function rails(T, V) {                         // you scrape along a rail and keep most of your speed. A very hard hit or a jump takes you over it. From outside it lets you back in
+  if (!Race.on) return; const q = lapMain(T.x, T.z), W = LAP.w + .7 - V.rad; if (q.dist < W || q.dist > LAP.w + 3 || !q.p.rail || q.p.rail !== Math.sign(q.side) || T.y > q.h + 1.4) return;
+  const w = lapAt(q.s)[2], nx = Math.cos(w) * q.p.rail, nz = -Math.sin(w) * q.p.rail, vo = T.vx * nx + T.vz * nz; if (vo <= 0) return; const near = Math.hypot(T.x - truck.x, T.z - truck.z) < 90; if (vo > 21) { if (near) { Sound.crash(1.6, null, .8); for (let i = 0; i < 10; i++) Smash.piece(T.x + nx, T.y + .8, T.z + nz, T.vx * .5 + (Math.random() - .5) * 8, 4, T.vz * .5 + (Math.random() - .5) * 8, .4, i % 2 ? '#a35a34' : '#ecdcb8'); } T.vx *= .85; T.vz *= .85; T.x += nx * 2.6; T.z += nz * 2.6; return; }
+  const k = clamp(vo * .012, 0, .16); T.vx = (T.vx - nx * vo * 1.12) * (1 - k); T.vz = (T.vz - nz * vo * 1.12) * (1 - k); const over = q.dist - W; T.x -= nx * over * .5; T.z -= nz * over * .5; const f = Math.sin(T.yaw) * Math.sin(w) + Math.cos(T.yaw) * Math.cos(w) < 0 ? w + Math.PI : w; T.yaw += clamp(wrapPi(f - T.yaw), -.5, .5) * .12;
+  if (vo > 2 && !(T.railCool > now())) { T.railCool = now() + .3; if (T === truck) cam.shake = Math.max(cam.shake, Math.min(.3, vo * .025)); if (near) { Sound.crash(clamp(vo / 16, .2, .8), null, T === truck ? .8 : .3); for (let i = 0; i < 5; i++) Dust.emit(T.x + nx * V.rad, T.y + .8, T.z + nz * V.rad, T.vx * .6 + (Math.random() - .5) * 5, 2 + Math.random() * 4, T.vz * .6 + (Math.random() - .5) * 5, { life: .3, size: .3, grow: -.4, alpha: 1, gravity: 9, drag: 0, color: [1, .8, .35] }); } }
 }
 const rampSide = {};
 function collide(T) {                          // the truck is two circles, nose and tail
@@ -1786,7 +1810,7 @@ function collide(T) {                          // the truck is two circles, nose
         const force = roof ? Math.max(speed, -T.vy, 9) : vn; if (force < .4 && !hitN.inside) { if (!PROPS_SOFT(s)) { T.x += hitN.x * hitN.pen; T.z += hitN.z * hitN.pen; } continue; }
         if (force > 1.2) s.hurt += (force / breakSpeed(s.t)) ** 2;
         if (s.hurt >= 1 || roof || PROPS_SOFT(s) || (car.crush && s.t < car.crush)) {      // it gives way. Momentum is shared with it, so heavy things cost more speed
-          const keep = M / (M + s.t * B.slow), dx = speed > .5 ? T.vx / speed : -hitN.x, dz = speed > .5 ? T.vz / speed : -hitN.z, v = Math.max(force, speed);
+          const keep = Math.max(.68, M / (M + s.t * B.slow)), dx = speed > .5 ? T.vx / speed : -hitN.x, dz = speed > .5 ? T.vz / speed : -hitN.z, v = Math.max(force, speed);
           T.vx *= keep; T.vz *= keep; Smash.burst(s, dx, dz, v * Math.min(1, keep + .25)); Net.broke(s.id, dx, dz, v);
           const k = 1 - keep; T.heaveV += k * 2; if (k > .02) { cam.shake = Math.max(cam.shake, clamp(k * v * .04, .04, .7)); T.yawRate += (Math.random() - .5) * k * 1.5; }
           if (T === truck && game.mode === 'play') Stunts.smash(s, v); break;
@@ -1831,6 +1855,7 @@ const Dust = {                                 // one ring buffer of soft points
         #include <fog_pars_vertex>
         void main(){ vC = vec4(aColor, aInfo.y); vSeed = aInfo.z; vec4 mvPosition = modelViewMatrix*vec4(position,1.);
           gl_Position = projectionMatrix*mvPosition; gl_PointSize = aInfo.x*uScale/max(-mvPosition.z,.1);
+          vC.a *= mix(.12, 1., smoothstep(5., 26., -mvPosition.z));
           #include <fog_vertex>
         }`,
       fragmentShader: `varying vec4 vC; varying float vSeed;
@@ -2013,26 +2038,26 @@ function updateCamera(dt, t) {
   const C = CONFIG.camera, T = truck, title = game.mode === 'title';
   const v = title ? { back: 15, height: 8.5, lookAhead: 7 } : C.views[cam.view], ease = damp(title ? 9 : 2.4, dt);
   cam.back += (v.back - cam.back) * ease; cam.height += (v.height - cam.height) * ease; cam.ahead += (v.lookAhead - cam.ahead) * ease;
-  let want = T.yaw; if (T.vF > 4) want += clamp(T.slip, -1, 1) * 0.75;                        // look where it is going, not where it points
-  cam.yaw += wrapPi(want + (title ? -0.5 : 0) - cam.yaw) * damp(C.turnLag, dt);
+  let want = T.yaw + (v.lead ? T.yawRate * v.lead : 0); if (T.vF > 4) want += clamp(T.slip, -1, 1) * 0.75;                        // look where it is going, not where it points
+  cam.yaw += wrapPi(want + (title ? -0.5 : 0) - cam.yaw) * damp(v.lag || C.turnLag, dt);
   // the pointer turns and shifts the view. Only its place on the screen counts, so a still mouse gives a still camera
   const free = game.mode === 'play' && Guns.live && cam.mouse && !BigMap.open && (!Me.dead || Battle.watching), mx = free ? clamp(Guns.mouse[0] / innerWidth * 2 - 1, -1, 1) : 0, my = free ? clamp(1 - Guns.mouse[1] / innerHeight * 2, -1, 1) : 0, soft = damp(C.mouseLag, dt), curve = v => Math.sign(v) * Math.max(0, Math.abs(v) - .06) ** 1.35 * 1.09;
-  cam.turn += (-curve(mx) * C.mouseTurn * Math.PI / 180 - cam.turn) * soft; cam.px += (curve(mx) * C.mouseShift - cam.px) * soft; cam.py += (curve(my) * C.mouseShift - cam.py) * soft;
+  cam.turn += (-curve(mx) * (v.turn ?? C.mouseTurn) * Math.PI / 180 - cam.turn) * soft; cam.px += (curve(mx) * (v.shift ?? C.mouseShift) - cam.px) * soft; cam.py += (curve(my) * (v.shift ?? C.mouseShift) - cam.py) * soft;
   const rear = input.look && game.mode === 'play' && !Me.dead ? Math.PI : 0, s = Math.sin(cam.yaw + cam.turn + rear), c = Math.cos(cam.yaw + cam.turn + rear), sx = s * cam.py - c * cam.px, sz = c * cam.py + s * cam.px, narrow = camera.aspect < 1 ? 1.25 : 1, zoom = C.zoom * narrow * car.view;
   const k = cam.init ? damp(C.moveLag, dt) : 1;
   cam.look.x += (T.x - cam.look.x) * k; cam.look.y += (T.y - cam.look.y) * (cam.init ? damp(5, dt) : 1); cam.look.z += (T.z - cam.look.z) * k; cam.init = true;
   // when a building is in the way, rise toward a top-down view until the truck is visible again
   let block = 0; const bx = cam.look.x - s * cam.back * zoom, bz = cam.look.z - c * cam.back * zoom, H = cam.height * zoom, gx = Math.floor(T.x / CHUNK), gz = Math.floor(T.z / CHUNK);
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const q = loaded.get(ckey(gx + i, gz + j)); if (q) for (const o of q.solids) if (o.top - o.y > 4 && o.hx) for (let u = .12; u < 1.1; u += .14) if (o.top > cam.look.y + H * u && touching(o, lerp(T.x, bx, u), lerp(T.z, bz, u), 1.2)) { block = Math.max(block, 1); break; } }
-  cam.lift += (block - cam.lift) * damp(block ? 5 : 1.6, dt);
-  const back = cam.back * zoom * (1 - cam.lift * .82), high = lerp(H, Math.max(H, 34 * zoom), cam.lift);
+  block *= v.rise ?? 1; cam.lift += (block - cam.lift) * damp(block ? 5 : 1.6, dt);
+  const back = cam.back * zoom * (1 - cam.lift * .82) + (rear ? T.speed * .2 : 0), high = lerp(H, Math.max(H, 34 * zoom), cam.lift);
   cam.pos.set(cam.look.x - s * back + sx, cam.look.y + high, cam.look.z - c * back + sz);
   cam.pos.y = Math.max(cam.pos.y, groundAt(cam.pos.x, cam.pos.z) + 2.4, 1.8);
   cam.shake *= Math.exp(-6 * dt);
   camera.position.copy(cam.pos); camera.position.x += Math.sin(t * 61) * cam.shake * .5; camera.position.y += Math.sin(t * 73) * cam.shake * .5;
   const a = (cam.ahead + T.speed * .13) * (1 - cam.lift * .75);
   camera.lookAt(T.x * .5 + cam.look.x * .5 + s * a + sx, cam.look.y + 1, T.z * .5 + cam.look.z * .5 + c * a + sz);
-  const want2 = C.fov + C.fovBoost * smooth(12, DRIVE.boostSpeed / 3.6, T.speed) + (T.boosting ? 3 : 0);
+  const want2 = (v.fov || C.fov) + C.fovBoost * smooth(12, DRIVE.boostSpeed / 3.6, T.speed) + (T.boosting ? 3 : 0);
   cam.fov += (want2 - cam.fov) * damp(2.5, dt);
   if (Math.abs(camera.fov - cam.fov) > .01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
   // On the start screen the camera circles the parked vehicle. Dragging turns it by hand
@@ -2075,6 +2100,7 @@ function readInput() {
   input.throttle = act('gas') || h('tGas') ? 1 : 0; input.brake = act('back') || h('tBrake') ? 1 : 0;
   input.steer = (act('left') || h('tL') ? 1 : 0) - (act('right') || h('tR') ? 1 : 0);
   input.hand = act('brake') || h('tDrift'); input.boost = act('nitro') || h('tBoost'); input.look = act('look');
+  Help.update();
   if (input.boost && truck.boost > 0 && !input.hand || on(Me, 'super')) input.throttle = 1;
 }
 function press(c) {                            // things that happen once per press
@@ -2083,7 +2109,7 @@ function press(c) {                            // things that happen once per pr
   if (Me.dead) { if (bound(c, 'left')) Battle.follow(-1); if (bound(c, 'right')) Battle.follow(1); }
   if (bound(c, 'map')) BigMap.show(!BigMap.open);
   if (bound(c, 'reset') && !Me.dead) resetTruck();
-  if (bound(c, 'view')) { cam.view = (cam.view + 1) % CONFIG.camera.views.length; toast(CONFIG.camera.views[cam.view].name); store('view', cam.view); }
+  if (bound(c, 'view')) { cam.view = (cam.view + 1) % CONFIG.camera.views.length; toast(CONFIG.camera.views[cam.view].name); store('camera', cam.view); }
   if (cmd.gas && (bound(c, 'back') || bound(c, 'brake'))) { cmd.gas = false; for (const g of BINDS.gas) keys.delete(g); }
 }
 addEventListener('keydown', e => {
@@ -2184,7 +2210,7 @@ const Menu = {                                 // settings and help open over th
   pick(id, list, now, set) { const e = $(id); while (e.children.length < list.length) e.append(document.createElement('button')); list.forEach(([label, v], i) => { const b = e.children[i]; b.textContent = label; b.setAttribute('aria-pressed', v === now); b.onclick = () => { set(v); this.draw(); b.blur(); }; }); },
   draw() {
     if (!this.ready) return; this.pick('oQual', [['Low', 'Low'], ['Medium', 'Medium'], ['High', 'High']], quality, setQuality); this.pick('oFps', [['30', 30], ['60', 60], ['Unlimited', 0]], fps, v => { fps = v; store('fps', v); perf.n = perf.sum = 0; });
-    this.pick('oMute', [['On', false], ['Off', true]], !!Sound.muted, v => Sound.mute(v)); this.pick('oFull', [['On', 1], ['Off', 0]], Full.on ? 1 : 0, v => Full.set(v)); this.pick('oCam', [['On', 1], ['Off', 0]], cam.mouse ? 1 : 0, v => { cam.mouse = v; store('mousecam', v); }); $('oVol').value = Math.round(CONFIG.volume * 100);
+    this.pick('oMute', [['On', false], ['Off', true]], !!Sound.muted, v => Sound.mute(v)); this.pick('oHelp', [['On', 1], ['Off', 0]], CONFIG.steering.help ? 1 : 0, v => { CONFIG.steering.help = v; store('help', v); }); this.pick('oFull', [['On', 1], ['Off', 0]], Full.on ? 1 : 0, v => Full.set(v)); this.pick('oCam', [['On', 1], ['Off', 0]], cam.mouse ? 1 : 0, v => { cam.mouse = v; store('mousecam', v); }); $('oVol').value = Math.round(CONFIG.volume * 100);
   },
   step(d) { const i = VEH_NAMES.indexOf(Net.kind); Net.setKind(VEH_NAMES[(i + d + VEH_NAMES.length) % VEH_NAMES.length]); for (const b of document.querySelectorAll('.garage [aria-checked=true]')) if (b.offsetParent) b.scrollIntoView({ block: 'nearest', inline: 'center' }); this.tick(1); },
   tick(n) { Sound.blip(n ? 'square' : 'triangle', n ? 190 : 420, n ? 80 : 400, n ? .07 : .03, n ? .09 : .035); },
@@ -2216,7 +2242,7 @@ const Controls = {                             // change the keys
   save(s) { store('keys', BINDS); keys.clear(); this.note(s); this.draw(); },
   draw() {
     for (const [a] of ACTIONS) for (let i = 0; i < 2; i++) { const b = document.querySelector(`[data-key=${a}${i}]`); if (b) { b.textContent = keyName(BINDS[a][i]) || '\u2013'; b.classList.toggle('none', !BINDS[a][i]); } }
-    const k = (...A) => A.map(a => BINDS[a].find(Boolean)).filter(Boolean).map(c => `<kbd>${keyName(c).replace(/[&<]/g, '')}</kbd>`).join('') || '<kbd>none</kbd>'; $('helpKeys').innerHTML = [[k('gas', 'left', 'back', 'right'), 'Drive. In the air: spin'], [k('gun'), 'Machine gun. The mouse aims'], [k('missile'), 'Missile. With a homing missile on board: hold to lock on, let go to fire'], [k('nitro'), 'Nitro'], [k('brake'), 'Brake. With the wheel turned: slide. In the air: flip or roll'], [k('look'), 'Look back, and shoot backwards'], [k('reset', 'view'), 'Put the car upright, change the view'], [k('map', 'pause'), 'Map in Zone battle, pause']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+    const k = (...A) => A.map(a => BINDS[a].find(Boolean)).filter(Boolean).map(c => `<kbd>${keyName(c).replace(/[&<]/g, '')}</kbd>`).join('') || '<kbd>none</kbd>'; $('helpKeys').innerHTML = [[k('gas', 'left', 'back', 'right'), 'Drive'], [k('gun'), 'Machine gun. The mouse aims'], [k('missile'), 'Missile. With a homing missile on board: hold to lock on, let go to fire'], [k('nitro'), 'Nitro'], [k('brake'), 'Brake. With the wheel turned: slide. In the air: flip or roll'], [k('look'), 'Look back, and shoot backwards'], [k('reset', 'view'), 'Put the car upright, change the view'], [k('map', 'pause'), 'Map in Zone battle, pause']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
     const n = c => keyName(BINDS[c].find(Boolean)); setText($('nitro').lastChild, n('nitro') ? `Nitro (${n('nitro')})` : 'Nitro'); const G = $('guns').children; G[0].title = `Machine gun, ${n('gun')}`; G[1].title = `Missiles, ${n('missile')}`;
   },
 };
@@ -2323,7 +2349,7 @@ function drawGarage() {
    and sends its state. Other trucks are drawn slightly in the past, blended between updates.
    Everything received comes from another person's browser, so it is checked before use.
    Changing the terrain or message layout? Raise PROTOCOL so old and new versions don't mix.  */
-const PROTOCOL = 13, APP_ID = 'dune-and-tide-q7m2x9';
+const PROTOCOL = 14, APP_ID = 'dune-and-tide-q7m2x9';
 const num = (v, a, b) => typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : null;
 const cleanName = s => String(s ?? '').replace(/[^\p{L}\p{N}\p{Emoji_Presentation} _.'-]/gu, '').trim().slice(0, 14);
 const utf = new TextEncoder(), unutf = new TextDecoder(), hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join('');
@@ -2727,10 +2753,11 @@ const Track = {                                // the parts of the track that do
 const LapArt = {                               // the edges, start line, pads and arrows, painted on the sand, and the arches
   init() {
     const pos = [], col = [], G0 = new THREE.Group(), c = new THREE.Color(), quad = (a, b, d, e, k) => { c.set(k); for (const p of [a, b, d, d, b, e]) { pos.push(p[0], groundAt(p[0], p[1]) + .13, p[1]); col.push(c.r, c.g, c.b); } }, L = LAP.len, n = Math.round(L / 2.5 / 4) * 4;
-    for (let i = 0; i < n; i++) for (const e of [1, -1]) { const s = i / n * L, t = (i + 1) / n * L, w = LAP.w, a = lapAt((s + t) / 2, e * w), k = lapCut(a[0], a[1]); if (k.cut && k.dist < k.cut.w + .5) continue; quad(lapAt(s, e * w), lapAt(s, e * (w + .9)), lapAt(t, e * w), lapAt(t, e * (w + .9)), i % 4 < 2 ? '#b8452b' : '#ecdcb8'); }
+    for (let i = 0; i < n; i++) for (const e of [1, -1]) { const s = i / n * L, t = (i + 1) / n * L, w = LAP.w, a = lapAt((s + t) / 2, e * w), k = lapCut(a[0], a[1]); if (k.cut && k.dist < k.cut.w + .5) continue; quad(lapAt(s, e * w), lapAt(s, e * (w - 1)), lapAt(t, e * w), lapAt(t, e * (w - 1)), i % 4 < 2 ? '#b8452b' : '#ecdcb8'); }
     for (const C of LAP.cuts) { const m = Math.round(C.len / 2.5); for (let i = 0; i < m; i++) for (const e of [1, -1]) { const a = i / m * C.len, d = (i + 1) / m * C.len, q = cutAt(C, a, e * C.w); if (lapMain(q[0], q[1]).dist < LAP.w + .8) continue; quad(cutAt(C, a, e * C.w), cutAt(C, a, e * (C.w + .6)), cutAt(C, d, e * C.w), cutAt(C, d, e * (C.w + .6)), i % 4 < 2 ? '#33292a' : '#e0a21e'); } }
     const arrow = (at, k, col) => { for (const e of [1, -1]) { const p = (f, r) => [at[0] + Math.sin(at[2]) * f + Math.cos(at[2]) * r, at[1] + Math.cos(at[2]) * f - Math.sin(at[2]) * r]; for (let q = 0; q < 3; q++) { const u = q / 3, v = (q + 1) / 3; quad(p((1 - u) * 2.2 * k, e * u * 3 * k), p((1 - u) * 2.2 * k - 1.3 * k, e * u * 3 * k), p((1 - v) * 2.2 * k, e * v * 3 * k), p((1 - v) * 2.2 * k - 1.3 * k, e * v * 3 * k), col); } } };
     for (const p of Track.pads) for (let i = -1; i < 2; i++) arrow([p.x + p.sn * (i * 3 - 1), p.z + p.cs * (i * 3 - 1), p.w], 1.2, i ? '#ff7a1e' : '#ffd23a'); for (const C of LAP.cuts) for (let i = 0; i < 3; i++) arrow(cutAt(C, 4 + i * 5), 1, '#e0a21e');
+    for (const [s, w, , solid] of LAP.things) if (solid) for (let i = 0; i < 8; i++) { const a = w - 4 + i, u = s - 20; quad(lapAt(u, a), lapAt(u, a + 1), lapAt(u + 1.6, a), lapAt(u + 1.6, a + 1), i % 2 ? '#33292a' : '#e0a21e'); }   // a striped bar ahead of anything that will not give way
     for (let r = 0; r < 3; r++) for (let i = 0; i < 36; i++) { const a = -LAP.w + i * LAP.w / 18, b = a + LAP.w / 18, s = -1.6 + r * 1.1; quad(lapAt(s, a), lapAt(s, b), lapAt(s + 1.1, a), lapAt(s + 1.1, b), (i + r) % 2 ? '#33292a' : '#ecdcb8'); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); { const N = g.attributes.normal.array; for (let i = 0; i < N.length; i += 3) { N[i] = N[i + 2] = 0; N[i + 1] = 1; } }
     const m = new THREE.Mesh(g, new THREE.MeshToonMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.receiveShadow = true; scene.add(m);
@@ -2742,6 +2769,12 @@ const LapArt = {                               // the edges, start line, pads an
       const [barn, , bones] = LAP.cuts, t = new Builder(), r = new Builder(), w = barn.w + 1.6, v = bones.w + 1.3; for (const e of [1, -1]) t.beam([e * w, -1, 0], [e * w, 5.2, 0], .36, '#6b4a38').beam([e * w, 5, 0], [0, 8.4, 0], .3, '#5d4334').beam([e * w, 3, 0], [e * (w - 2.6), 6, 0], .2, '#7a5641').box(2.4, 3.6, .14, '#94705a', { p: [e * (w + 1.2), 1.7, .1], r: [0, 0, .04 * e] }); t.beam([-w, 5.2, 0], [w, 5.2, 0], .26, '#5d4334'); const T = made(t); for (let i = 0; i < 9; i++) put(T, cutAt(barn, barn.len * .36 + i * 6));
       for (const e of [1, -1]) { let p = [e * v, -1, 0]; for (let i = 1; i <= 7; i++) { const a = i / 7 * 1.28, q = [e * v * Math.cos(a) * (1 + .22 * Math.sin(a * 2)), -1 + Math.sin(a) * 10.5, .5 * Math.sin(a * 2)]; r.beam(p, q, .85 - i * .085, i % 2 ? BONEC : '#e6d9b8'); p = q; } } const B = made(r); for (let i = 0; i < 11; i++) put(B, cutAt(bones, bones.len * .3 + i * 11));
     }
+    // rails of scrap metal round the outside of the bends, with boards that point the way
+    this.rail = new THREE.Group(); scene.add(this.rail); { const n = LAP.pts.length; let b = null, o = null, c = 0, m = 0; const end = () => { if (!c) return; const g = new THREE.Group(), k = new THREE.Mesh(b.hull(), inkMat); k.name = 'ink'; g.add(new THREE.Mesh(b.build(), propMat), k); g.children[0].castShadow = true; g.position.set(o[0], o[1], o[2]); this.rail.add(g); c = 0; };
+      LAP.pts.forEach((p, i) => { const q = p.next, r = p.rail; if (!r || q.rail !== r) { end(); m = 0; return; } if (!c) { b = new Builder(); o = [p.x, p.h, p.z]; } const at = (k, e, y) => { const s = lerp(p.s, p.s + LAP.len / n, k), [x, z] = lapAt(s, r * (LAP.w + 1.1 + e)); return [x - o[0], groundAt(x, z) + y - o[1], z - o[2]]; };
+        for (const k of [0, .5]) { b.beam(at(k, .25, -.5), at(k, .25, 1.15), .2, '#5d4334'); b.beam(at(k, 0, .85), at(k + .5, 0, .85), .34, (i + k * 2) % 2 ? '#ecdcb8' : '#b8452b'); b.beam(at(k, 0, .35), at(k + .5, 0, .35), .3, ['#8f5030', '#a35a34', '#7d6a58'][(i * 2 + k * 2) % 3], { ink: false }); }
+        if (m++ % 4 === 1) { const [, , w, bend] = lapAt(p.s), d = Math.sign(bend) || -r, sn = Math.sin(w), cs = Math.cos(w), B = at(0, 1.5, 0), put = (x, y, z, W, H, col, a = 0, ink = true) => b.box(W, H, .1, col, { p: [B[0] + cs * x + sn * z, B[1] + y, B[2] - sn * x + cs * z], r: [0, w, a, 'YXZ'], ink }); for (const x of [-1.2, 1.2]) put(x, 1, .1, .18, 2.6, '#5d4334'); put(0, 2.5, 0, 3.6, 1.7, '#33292a'); for (const x of [-.8, .7]) for (const e of [1, -1]) put(x * d + .05 * d, 2.5 + e * .3, -.09, .34, 1.05, '#ffc21f', e * d * 1.02, false); }
+        if (++c >= 8) end(); }); end(); }
     const G = new THREE.Group(), ink = new THREE.Mesh(b.hull(), inkMat); ink.name = 'ink'; G.add(new THREE.Mesh(b.build(), propMat), ink); G.children[0].castShadow = true; const [x, z, w] = lapAt(0); G.position.set(x, groundAt(x, z), z); G.rotation.y = w; scene.add(G); this.arch = G;
   },
 };
@@ -2835,7 +2868,7 @@ const Race = {                                 // Death race: progress along the
     M.t -= dt; const L = Battle.fighters();
     if (M.ph === 'race') {
       for (const F of L.filter(F => !M.r[F.id] && F.prog >= R$.laps * LAP.len).sort((a, b) => b.prog - a.prog)) { this.home(F); if (Object.keys(M.r).length === 1) M.t = Math.min(M.t, R$.lastSeconds); Battle.tell(); }
-      if (!M.u && L.some(F => F.prog >= LAP.len)) { M.u = 1; this.unlock(); Battle.tell(); }
+      if (!M.u && L.some(F => F.prog >= LAP.len * R$.gunsAt)) { M.u = 1; this.unlock(); Battle.tell(); }
       const people = L.filter(F => !(F.bot >= 0) && F.prog !== null && !F.wait); if (people.length && people.every(F => M.r[F.id])) M.t = Math.min(M.t, 3);
     }
     if (M.t <= 0) {
@@ -2959,7 +2992,7 @@ const Battle = {
   },
   changed(was) {                               // runs in every browser when the match moves on
     if (M.ph === 'lobby') { if (game.mode !== 'title') Lobby.garage(); return; } if (game.mode === 'title') return; Hud.t = 0; const playing = game.mode === 'play', w = this.table()[0], lead = w && this.points(w.id) > 0 ? `${w === Me ? 'You lead' : w.name + ' leads'} with ${this.points(w.id)} points` : '';
-    if (M.ph === 'start') { this.clear(); Guns.rockets.length = 0; for (const F of [...this.bots.values(), Me]) if (F.local && F.live) { F.wait = false; F.wasDead = false; F.graceTo = 0; F.fell = null; this.revive(F); } if (playing) toast(Race.on ? `${R$.laps} laps. Guns unlock after the first` : 'Get ready to race'); }
+    if (M.ph === 'start') { this.clear(); Guns.rockets.length = 0; for (const F of [...this.bots.values(), Me]) if (F.local && F.live) { F.wait = false; F.wasDead = false; F.graceTo = 0; F.fell = null; this.revive(F); } if (playing) toast(Race.on ? `${R$.laps} laps. Guns unlock after 1 km` : 'Get ready to race'); }
     if (M.ph === 'race' && Race.on) { if (playing) toast('Go!', 1); Sound.chime(5); return; }
     if (M.ph === 'race') { Pick.waves(M.f); if (playing) { if (was === 'start') toast('Go!', 1); else toast(`Zone ${M.i + 1} is marked`); }; Sound.chime(was === 'start' ? 5 : 4); }
     if (M.ph === 'fight') { Sound.chime(2); }
@@ -3089,9 +3122,10 @@ const Battle = {
     if (F.dead) return; if (on(F, 'jam') && Math.random() < dt * 40) Dust.emit(T.x + (Math.random() - .5) * 3, T.y + 1 + Math.random() * 1.5, T.z + (Math.random() - .5) * 3, 0, 3, 0, { life: .35, size: .3, grow: 0, alpha: 1, gravity: 0, drag: 0, color: [1, .9, .3] }); if ((on(F, 'slow') || F.inMush) && Math.random() < dt * 25) Dust.puff(T.x, T.y + .3, T.z, (Math.random() - .5) * 4, 1, (Math.random() - .5) * 4, 1, F.inMush ? [.42, .28, .17] : DUST);
     if (T.boosting && F.V) { const s2 = on(F, 'super'), z = -(F.V.wb + 1.1); for (let i = Math.random() < dt * (s2 ? 150 : 70) ? 2 : 0; i > 0; i--) for (const k of [.45, -.45]) { const sn = Math.sin(T.yaw), cs = Math.cos(T.yaw); Dust.emit(T.x + sn * z + cs * k, T.y + .75, T.z + cs * z - sn * k, T.vx * .6 - sn * 9, .4, T.vz * .6 - cs * 9, { life: s2 ? .34 : .2, size: s2 ? .95 : .6, grow: -.6, alpha: 1, gravity: 0, drag: 1, color: s2 ? (i % 2 ? [.95, .35, .75] : [.55, .85, 1]) : (i % 2 ? [1, .55, .15] : [1, .85, .4]) }); } }
     batter(F, dt);
-    { const R = F.me ? rig : F.rig, left = F.fx.safe - t, g = F.me && on(F, 'invis') || left > 0 && M.ph !== 'start' && !(F.local && left < .9 && left * 8 % 1 < .5); if (R && g !== !!R.faded) { R.faded = g; R.root.traverse(o => { if (!o.isMesh) return; if (g) { o.solid = o.material; o.material = this.ghost; o.castShadow = false; } else if (o.solid) { o.material = o.solid; o.castShadow = o.name !== 'ink'; } }); } }
+    { const R = F.me ? rig : F.rig, left = F.fx.safe - t, g = F.me && on(F, 'invis') || !F.me && game.mode === 'play' && Math.hypot(T.x - camera.position.x, T.z - camera.position.z) < F.V.wb + 4.5 || left > 0 && M.ph !== 'start' && !(F.local && left < .9 && left * 8 % 1 < .5); if (R && g !== !!R.faded) { R.faded = g; R.root.traverse(o => { if (!o.isMesh) return; if (g) { o.solid = o.material; o.material = this.ghost; o.castShadow = false; } else if (o.solid) { o.material = o.solid; o.castShadow = o.name !== 'ink'; } }); } }
   },
   scenery() {
+    LapArt.rail.visible = Race.on || game.mode === 'title';
     const H = M.h && this.byId(M.h), gold = !!H && !H.dead && !on(H, 'invis') && M.ph !== 'end' && game.mode === 'play'; this.gold.visible = gold; if (gold) { this.gold.position.set(H.T.x, H.T.y + .5, H.T.z); this.gold.scale.setScalar(2.6 + H.V.wb * .7 + Math.sin(now() * 5) * .15); this.gold.scale.y = 5; }
     const show = !!M.f && M.ph !== 'end' && game.mode === 'play'; this.wall.visible = this.poles.visible = show; this.beam.visible = show && this.toZone(truck) > 0; if (!show) return; const [x, z] = M.f, R = B$.zoneRadius, key = M.f.join();
     if (this.wallKey !== key) { this.wallKey = key; const a = this.wall.geometry.attributes.position, n = this.wallN; for (let i = 0; i <= n; i++) { const w = i / n * TAU, px = x + Math.sin(w) * R, pz = z + Math.cos(w) * R, y = groundAt(px, pz); a.setXYZ(i * 2, px, y - .4, pz); a.setXYZ(i * 2 + 1, px, y + 8, pz); } a.needsUpdate = true; this.poles.children.forEach((p, i) => { const w = i / 18 * TAU, px = x + Math.sin(w) * R, pz = z + Math.cos(w) * R; p.position.set(px, groundAt(px, pz), pz); p.rotation.y = w; }); }
@@ -3195,7 +3229,7 @@ const Bot = {
     if (b.slots.includes(0) || !near || near[0] > 260) { let best = null, bd = 420; SPOTS.forEach((s, i) => { const q = d(s.x, s.z) + hash(i, b.bot) * 90; if (s.down <= now() && q < bd && q > 6) { bd = q; best = s; } }); if (best && (b.slots.indexOf(0) >= 0)) return [best.x, best.z]; } if (near) { const O = near[1].T, l = Math.min(1.2, near[0] / 35); return [O.x + O.vx * l, O.z + O.vz * l]; } return [0, 0];
   },
   think(b, dt) {
-    const m = b.mind, T = b.T, t = now(); if ((m.t -= dt) < 0) { m.t = Race.on ? .1 : .35 + Math.random() * .3; m.goal = this.goal(b); if (inland(T.x, T.z) < 45) m.goal = [0, 0]; }
+    const m = b.mind, T = b.T, t = now(); if ((m.t -= dt) < 0) { m.t = Race.on ? .1 : .35 + Math.random() * .3; if (Race.on) { let d = 1e9; for (const F of Battle.fighters()) if (!(F.bot >= 0) && F.prog !== null && !F.wait && !M.r[F.id] && Math.abs(F.prog - b.prog) < Math.abs(d)) d = F.prog - b.prog; const [lo, hi, far] = R$.pace, want = d > 1e8 ? 1 : 1 + clamp((d + 20 - b.bot * 12) / far, -lo, hi); m.pace = (m.pace || 1) + (want - (m.pace || 1)) * .05; } m.goal = this.goal(b); if (inland(T.x, T.z) < 45) m.goal = [0, 0]; }
     if (T.speed < 1.6 && t > m.back && !on(b, 'slow')) { m.stuck += dt; if (m.stuck > 1) { m.stuck = 0; m.back = t + 1.1; m.side = Math.random() < .5 ? 1 : -1; } } else m.stuck = 0;
     if (Race.on && M.ph === 'race') { if (!(Math.abs((m.mark ?? -1e9) - b.prog) < 6)) { m.mark = b.prog; m.markAt = t; } else if (t - m.markAt > 6) { m.markAt = t; m.back = 0; Battle.place(b, Race.back(b, 1)); } }
     const inc = Battle.missiles.find(q => q.to === b.id); T.boost = clamp(T.boost + dt * .02, 0, 1); if (inc && inc.d < 26 && m.saw !== inc) { m.saw = inc; if (Math.random() < B$.botSkill * .7 && T.boost > .1) m.push = t + .9; }
@@ -3207,9 +3241,9 @@ const Bot = {
     const T = b.T, V = b.V, m = b.mind, t = now(); T.fighter = b; const g = m.goal || [0, 0], sin = Math.sin(T.yaw), cos = Math.cos(T.yaw), far = Math.hypot(g[0] - T.x, g[1] - T.z), a = wrapPi(Math.atan2(g[0] - T.x, g[1] - T.z) - T.yaw), rev = t < m.back; let steer = clamp(a * 2.4, -1, 1), thr = Math.abs(a) > 1.2 ? .45 : 1; if (b.blind) steer = Math.sin(t * 2.3 + b.bot) * .8; if (rev) { steer = m.side; thr = -1; }
     let vF = T.vx * sin + T.vz * cos; if (!rev && vF > (m.cap ?? 99)) thr = vF > m.cap * 1.12 ? -1 : 0; let  vL = T.vx * cos - T.vz * sin; const s = T.surface = surfaceAt(T, T.x, T.z, T.y), sup = on(b, 'super'), want = sup || !on(b, 'jam') && T.boost > 0 && (t < (m.push || 0) || (T.boost > .5 && (far > 120 || Race.on && m.cap > 60) && Math.abs(a) < .25)), was = T.boosting;
     T.steer += clamp(steer - T.steer, -h * 5, h * 5); T.throttle = Math.max(thr, 0); T.gas = thr > 0; T.braking = T.hand = false;
-    if (T.grounded) { T.boosting = !!want; if (T.boosting) { if (!was) T.boostAt = t; if (!sup) T.boost = Math.max(0, T.boost - h / CONFIG.boost.seconds); } const top = (T.boosting ? V.boost * (sup ? B$.superSpeed : 1) : V.top) / 3.6 * s.speed * lerp(.78, .96, B$.botSkill) * slowed(T) + momentum(T, V, h, thr > .9, vF) * slowed(T); if (thr > 0) { if (vF < top) vF += V.engine * (sup ? 3.5 : T.boosting ? 1.8 : 1) * thr * (1 - Math.pow(Math.max(vF, 0) / top, 2.2)) * h; else vF += (top - vF) * damp(1.6, h); } else if (vF > -8) vF -= V.engine * h; vF *= Math.exp(-(s.drag + T.depth * 1.1) * h); vL -= vL * damp(s.grip * V.grip, h); T.yawRate += (T.steer * lerp(2, 1.1, clamp(Math.abs(vF) / 36, 0, 1)) * V.turn * clamp(vF / 7, -1, 1) - T.yawRate) * damp(6, h); } else T.boosting = false;
+    if (T.grounded) { T.boosting = !!want; if (T.boosting) { if (!was) T.boostAt = t; if (!sup) T.boost = Math.max(0, T.boost - h / CONFIG.boost.seconds); } const top = (T.boosting ? V.boost * (sup ? B$.superSpeed : 1) : V.top) / 3.6 * s.speed * lerp(.78, .96, B$.botSkill) * (Race.on ? m.pace || 1 : 1) * slowed(T) + momentum(T, V, h, thr > .9, vF) * slowed(T); if (thr > 0) { if (vF < top) vF += V.engine * (sup ? 3.5 : T.boosting ? 1.8 : 1) * thr * (1 - Math.pow(Math.max(vF, 0) / top, 2.2)) * h; else vF += (top - vF) * damp(1.6, h); } else if (vF > -8) vF -= V.engine * h; vF *= Math.exp(-(s.drag + T.depth * 1.1) * h); vL -= vL * damp(s.grip * V.grip, h); T.yawRate += (T.steer * lerp(2, 1.1, clamp(Math.abs(vF) / 36, 0, 1)) * V.turn * clamp(vF / 7, -1, 1) - T.yawRate) * damp(6, h); } else T.boosting = false;
     T.yaw += T.yawRate * h; T.vx = vF * sin + vL * cos; T.vz = vF * cos - vL * sin; const out = smooth(1, 2.6, T.depth) * 26; if (out) { const r = Math.hypot(T.x, T.z) || 1; T.vx -= T.x / r * out * h; T.vz -= T.z / r * out * h; } T.x += T.vx * h; T.z += T.vz * h;
-    { const c = car, k = cam.shake; car = V; collide(T); car = c; cam.shake = k; } ram(b); if (b.dead) return;
+    { const c = car, k = cam.shake; car = V; collide(T); car = c; cam.shake = k; } rails(T, V); ram(b); if (b.dead) return;
     const S = (o, q) => supportAt(T.x + sin * o + cos * q, T.z + cos * o - sin * q, T.y), f = S(V.wb, 0), r = S(-V.wb, 0), l = S(0, V.tw), q = S(0, -V.tw), gy = (f + r) / 2, gv = clamp((gy - (T.groundY ?? gy)) / h, -30, Math.min(19, 1 + T.speed * .75)); T.groundY = gy; T.vy -= CONFIG.truck.gravity * h; T.fly += T.vy * h; if (T.fly <= gy) { T.fly = gy; T.vy = gv; } T.grounded = T.fly - gy <= .12; T.y = T.grounded ? gy : T.fly - .12;
     const k = damp(T.grounded ? 12 : 1.2, h); T.pitch += (Math.atan((f - r) / (2 * V.wb)) * (T.grounded ? 1 : .3) - T.pitch) * k; T.roll += (Math.atan((l - q) / (2 * V.tw)) * (T.grounded ? 1 : 0) - T.roll) * k; T.lean += (clamp(T.yawRate * T.speed * .0035, -.12, .12) - T.lean) * damp(5, h); T.vF = vF; T.vL = vL; T.speed = Math.hypot(T.vx, T.vz); if (!Number.isFinite(T.x + T.y + T.z)) Battle.place(b);
   },
@@ -3225,7 +3259,7 @@ const Guns = {
   aimMe() {
     const T = truck, touch = document.body.classList.contains('touch') && !this.seen, foes = Battle.fighters().filter(O => O !== Me && !O.dead && !O.paused && !on(O, 'invis') && !on(O, 'safe')); let O = null, bd = 1e9;
     if (touch || !this.seen) { for (const F of foes) { const d = Math.hypot(F.T.x - T.x, F.T.z - T.z); if (touch && d < 85 && d < bd) { bd = d; O = F; } } this.lockOn = O; const [x, z] = O ? [O.T.x, O.T.z] : [T.x + Math.sin(T.yaw) * 60, T.z + Math.cos(T.yaw) * 60]; this.point(Me, x, z); return; }
-    const w = innerWidth, h = innerHeight, [mx, my] = this.mouse, V = this.V; for (const F of foes) { V.set(F.T.x, F.T.y + 1, F.T.z).project(camera); if (V.z > 1) continue; const d = Math.hypot((V.x + 1) / 2 * w - mx, (1 - V.y) / 2 * h - my); if (d < 46 && d < bd) { bd = d; O = F; } } this.lockOn = O; if (O) { this.point(Me, O.T.x, O.T.z); return; }
+    const w = innerWidth, h = innerHeight, [mx, my] = this.mouse, V = this.V; for (const F of foes) { V.set(F.T.x, F.T.y + 1, F.T.z).project(camera); if (V.z > 1) continue; const d = Math.hypot((V.x + 1) / 2 * w - mx, (1 - V.y) / 2 * h - my); if (d < (cam.view ? 46 : 80) && d < bd) { bd = d; O = F; } } this.lockOn = O; if (O) { this.point(Me, O.T.x, O.T.z); return; }
     V.set(mx / w * 2 - 1, 1 - my / h * 2, .5).unproject(camera).sub(camera.position).normalize(); const c = camera.position; let s = 200; if (V.y < -.015) { let y = T.y; for (let i = 0; i < 7; i++) { s = clamp((y - c.y) / V.y, 1, 320); y = groundAt(c.x + V.x * s, c.z + V.z * s); } } this.point(Me, c.x + V.x * s, c.z + V.z * s);
   },
   lead(F, O, i) { const g = G$[GUNS[i]]; if (!i) return [O.T.x, O.T.z];   // where to aim a slow missile at a moving car
@@ -3252,7 +3286,7 @@ const Guns = {
       for (let i = 0; i < 2; i++) {            // the two guns heat up and cool down on their own
         const g = G$[GUNS[i]], raw = me && (act(i ? 'missile' : 'gun') || held.has(i ? 'tBack' : 'tFire')) && !BigMap.open && game.mode === 'play', want = me ? i ? this.home(dt, raw, live) : raw : F.trigger && F.gun === i;
         if (F.lock[i]) { if (F.lock[i] <= t) { F.lock[i] = 0; F.heat[i] = 0; if (me) { Sound.play('clank', .4, undefined, 0, { rate: .7 }); Sound.play('clank', .3, undefined, 0, { rate: .95, delay: .11 }); Hud.t = 0; } } } else if (t - (F.firedAt[i] ?? -9) > G$.coolDelay) F.heat[i] = Math.max(0, F.heat[i] - dt / G$.coolSeconds);
-        const fire = !!want && live && !F.lock[i]; if (me && want && !Race.armed && M.ph === 'race' && !(t < Hud.tipTo)) tip('Guns unlock after lap 1'); if (!i) F.firing = fire;
+        const fire = !!want && live && !F.lock[i]; if (me && want && !Race.armed && M.ph === 'race' && !(t < Hud.tipTo)) tip('Guns unlock in a moment'); if (!i) F.firing = fire;
         if (fire) {
           F.gun = i; if (F.next[i] < t - dt * 2) F.next[i] = t;
           for (let n = 0; n < 4 && F.next[i] <= t && !F.lock[i]; n++) { F.next[i] += 1 / g.rate; F.firedAt[i] = t; i ? this.launch(F) : this.bullet(F, true); if ((F.heat[i] += 1 / g.shots) > .9999) { F.heat[i] = 1; F.lock[i] = t + g.cooldown; if (!i) F.firing = false; if (me) { 0; Sound.play('hiss', i ? .2 : .45); if (i) Sound.play('clank', .4, undefined, 0, { rate: .6, delay: .1 }); } } }
@@ -3368,18 +3402,18 @@ function frame(now) {
 }
 
 Birds.init(); Dust.init(); Tracks.init(); Smash.init(); Battle.init(); Track.init(); LapArt.init();
-cam.view = clamp(load('view', 0) | 0, 0, CONFIG.camera.views.length - 1);
+cam.view = clamp(load('camera', 0) | 0, 0, CONFIG.camera.views.length - 1);
 const HOME = (c => [...fromCamp(c, ...CONFIG.world.titleSpot), c.yaw + .6])(SITES[0]); Object.assign(truck, { x: HOME[0], z: HOME[1], yaw: HOME[2] });   // the start screen is a garage in the open
 setQuality(quality); thumbs(); updateChunks(true); setTruck(truck.x, truck.z, truck.yaw); Sound.mute(!!load('mute', 0));
 
 $('bResume').onclick = resume;
 $('bQuit').onclick = () => Lobby.leave();
-cam.mouse = load('mousecam', 1);
+cam.mouse = load('mousecam', 1); CONFIG.steering.help = load('help', 1);
 $('bPause').onclick = pause; [...$('guns').children].forEach((b, i) => { b.firstChild.src = GUN_ICON[i]; }); Net.bindUI(); $('map').onclick = () => BigMap.show(true); $('bMapClose').onclick = () => BigMap.show(false); 
 $('bMute').onclick = e => { Sound.mute(!Sound.muted); e.currentTarget.blur(); };
 if (game.best.score) $('bestStart').textContent = `Best stunt score: ${fmt(game.best.score)}`;
 $('bPublic').disabled = false; Menu.start(); Lobby.bind();
-window.GAME = { Controls, BINDS, Full, MAC, act, ACTIONS, Track, cutAt, lapMain, lapCut, LAP, lapAt, lapNear, Race, R$, Lobby, cull: () => { cullAll(); cullItems(); }, frame, Guns, G$, Net, Battle, M, Me, Bot, Hud, Pick, SPOTS, SITES, OBST, lying, Sound, Waves, now, POWERS, on, CONFIG, truck, game, cam, input, keys, renderer, advance, chunks, loaded, scene, camera, travelTo, CAMPS, BIOMES, RAMPS, ROADS, PROPS, BigMap, Smash, Stunts, groundAt, inland, heightFn, campAt, roadNear, fromCamp, VEH, car: () => car, HALF };   // handy in the browser console
+window.GAME = { Help, Controls, BINDS, Full, MAC, act, ACTIONS, Track, cutAt, lapMain, lapCut, LAP, lapAt, lapNear, Race, R$, Lobby, cull: () => { cullAll(); cullItems(); }, frame, Guns, G$, Net, Battle, M, Me, Bot, Hud, Pick, SPOTS, SITES, OBST, lying, Sound, Waves, now, POWERS, on, CONFIG, truck, game, cam, input, keys, renderer, advance, chunks, loaded, scene, camera, travelTo, CAMPS, BIOMES, RAMPS, ROADS, PROPS, BigMap, Smash, Stunts, groundAt, inland, heightFn, campAt, roadNear, fromCamp, VEH, car: () => car, HALF };   // handy in the browser console
 requestAnimationFrame(frame); Net.start();
 </script>
 </body>

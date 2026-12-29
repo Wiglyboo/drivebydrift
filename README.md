@@ -2,14 +2,14 @@
 
 A car battle on a breakable 4 km desert island, for one player or several together, in the browser. Two modes:
 
-- **Death race**: three laps of a 4 km track with shortcuts, jumps and wrecking balls, eight cars. Guns unlock once the first car finishes lap 1. The finishing place and every wreck pay points, and the most points wins. Leave the track for more than 5 seconds and homing missiles come down on you until you are back on it.
+- **Death race**: three laps of a 4 km track with shortcuts, jumps and wrecking balls, eight cars. Guns unlock after the first kilometre. The finishing place and every wreck pay points, and the most points wins. Leave the track for more than 5 seconds and homing missiles come down on you until you are back on it.
 - **Zone battle**: race to a marked zone, then wreck everyone in it. Five zones, two minutes each.
 
 Whoever has the most wrecks carries a bounty. A minigun and a missile launcher on every car, three power-ups on the ground (repair, extra nitro, homing missile), eleven wasteland vehicles, computer drivers to fill the gaps, cel-shaded.
 
 A wrecked car comes back at the same place, as a ghost for 3 seconds: it drives, but cannot shoot or be shot.
 
-Standard keys: W A S D drive, Shift brakes, Space is nitro, the mouse aims, left click fires the machine gun, right click a missile (hold it to lock a homing missile), Cmd or F looks back. Everything can be changed under Settings, Controls. Made for laptops and desktops.
+Standard keys: W A S D drive, Shift brakes, Space is nitro, the mouse aims, left click fires the machine gun, right click a missile (hold it to lock a homing missile), Cmd or F looks back. Everything can be changed under Settings. C switches between the race view, the drone view and the top-down view. Made for laptops and desktops.
 
 Three ways to play:
 
@@ -26,6 +26,7 @@ Whoever arrives during a match can watch, and joins at the next zone or the next
 
 ## Older versions
 
+- [New track](https://wiglyboo.github.io/drivebydrift/archive/new-track/): the first 4 km track, seen from the drone, before the new steering and camera. To go back to it, copy `archive/new-track/index.html` over `index.html`.
 - [Big map](https://wiglyboo.github.io/drivebydrift/archive/big-map/): the first 4 km version, before the new look and the efficiency work. To go back to it, copy `archive/big-map/index.html` over `index.html`.
 - [First guns](https://wiglyboo.github.io/drivebydrift/archive/first-guns/): the same gun on every vehicle, and a camera that ignores the mouse. To go back to it, copy `archive/first-guns/index.html` over `index.html`.
 - [Before guns](https://wiglyboo.github.io/drivebydrift/archive/before-guns/): powers, ramming and arches only. To go back to it, copy `archive/before-guns/index.html` over `index.html`.
