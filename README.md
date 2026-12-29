@@ -6,6 +6,7 @@ Everything is in `index.html`. Host it on any static site (GitHub Pages works) a
 
 - Tunable values are in the `CONFIG` object at the top of the script: vehicles, island size, how easily things break, stunt points, driving feel. The match rules (points, zone size, times) are in `CONFIG.battle`.
 - Multiplayer settings are in `CONFIG.net`. Players meet through free public MQTT brokers (messages are encrypted), then connect directly over WebRTC when their networks allow it. If not, play continues through the brokers. Add your own broker or TURN server there for something more dependable.
+- Lettering: Big Shoulders Stencil and Saira Extra Condensed, both under the SIL Open Font License 1.1, stored inside `index.html`.
 - 3D graphics use [Three.js](https://threejs.org), loaded from a CDN.
 
 ## Older versions
