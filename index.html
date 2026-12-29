@@ -296,6 +296,8 @@ const CONFIG = {
     reverseSpeed: 32,       // km/h
     engine: 13,             // acceleration, m/s^2
     boostEngine: 13,        // extra acceleration while boosting
+    acceleration: 1.6,      // multiplies the engine of every vehicle (1 = calm, 2 = violent)
+    weightAccel: 0.38,      // how much a vehicle's weight changes its acceleration: light ones launch, heavy ones crawl (0 = all the same)
     brake: 24,              // m/s^2
     coastDrag: 0.22,        // how quickly it slows when you lift off
     gravity: 19,            // higher = heavier, shorter jumps
@@ -315,21 +317,21 @@ const CONFIG = {
     minAngle: 0.25,         // slide angle that counts as a drift, rad
     points: 1.6,            // score for sliding
   },
-  // Pick one on the start or pause screen. top and boost in km/h, engine in m/s^2, weight in tonnes (heavier smashes
+  // Pick one on the start or pause screen. top and boost in km/h, weight in tonnes (heavier accelerates slower, rams and smashes
   // and shoves better), grip and turn multiply the road holding and steering, air = how fast it spins and flips.
   // wb, tw, wr, tyre: half wheelbase, half track, wheel radius, tyre width. hull, rad: collision circles. view: camera distance
   vehicles: {
-    Pickup:      { type: 'Truck', note: 'Good at everything',              top: 132, boost: 178, engine: 13, weight: 2.2, grip: 1.00, turn: 1.00, air: 1.00, wb: 1.55, tw: 0.95, wr: 0.50, tyre: 0.36, hull: [1.35, -1.35], rad: 1.08, pitch: 1.0, view: 1.0 },
-    Rig:         { type: 'Truck', note: 'Slow to turn, hard to stop',      top: 118, boost: 156, engine: 10, weight: 8.0, grip: 1.05, turn: 0.72, air: 0.70, wb: 2.75, tw: 1.02, wr: 0.62, tyre: 0.46, hull: [3.0, 1.0, -1.0, -3.0], rad: 1.3, pitch: 0.62, view: 1.38, six: true },
-    Brute:       { type: 'Truck', note: 'Rolls over rocks and fences',     top: 120, boost: 160, engine: 14, weight: 4.2, grip: 0.95, turn: 1.00, air: 0.95, wb: 1.60, tw: 1.18, wr: 0.88, tyre: 0.72, hull: [1.4, -1.4], rad: 1.4, pitch: 0.78, view: 1.12, crush: 0.45 },
-    Interceptor: { type: 'Car',   note: 'Fastest, loves to slide',         top: 158, boost: 214, engine: 17, weight: 1.6, grip: 0.86, turn: 1.05, air: 1.05, wb: 1.45, tw: 0.90, wr: 0.44, tyre: 0.38, hull: [1.3, -1.3], rad: 1.02, pitch: 0.9, view: 0.95 },
-    Scrapper:    { type: 'Car',   note: 'Armoured, built for ramming',     top: 138, boost: 184, engine: 13, weight: 3.0, grip: 1.10, turn: 1.02, air: 0.95, wb: 1.45, tw: 0.88, wr: 0.44, tyre: 0.32, hull: [1.4, -1.3], rad: 1.08, pitch: 1.1, view: 0.97 },
-    Rally:       { type: 'Car',   note: 'Sticks to the sand, turns fast',  top: 146, boost: 194, engine: 17, weight: 1.4, grip: 1.32, turn: 1.14, air: 1.10, wb: 1.35, tw: 0.90, wr: 0.47, tyre: 0.32, hull: [1.2, -1.2], rad: 1.04, pitch: 1.25, view: 0.93 },
-    Hotrod:      { type: 'Car',   note: 'Rockets off the line, slippery',  top: 150, boost: 206, engine: 22, weight: 1.3, grip: 0.78, turn: 1.00, air: 1.10, wb: 1.65, tw: 0.95, wr: 0.58, wrF: 0.42, tyre: 0.52, hull: [1.4, -1.3], rad: 1.02, pitch: 0.8, view: 0.96 },
-    Hearse:      { type: 'Car',   note: 'Long, calm, carries a coffin',    top: 136, boost: 190, engine: 12, weight: 2.6, grip: 0.98, turn: 0.90, air: 0.90, wb: 1.78, tw: 0.90, wr: 0.46, tyre: 0.34, hull: [1.9, 0, -1.9], rad: 1.06, pitch: 0.75, view: 1.05 },
-    Camper:      { type: 'Truck', note: 'Tall holiday van, soft and bouncy', top: 124, boost: 168, engine: 12, weight: 2.8, grip: 0.95, turn: 1.04, air: 1.15, wb: 1.35, tw: 0.90, wr: 0.48, tyre: 0.34, hull: [1.25, -1.25], rad: 1.12, pitch: 1.4, view: 1.04 },
-    Bus:         { type: 'Truck', note: 'Huge and tough, corners like a house', top: 112, boost: 150, engine: 9, weight: 9.5, grip: 1.00, turn: 0.66, air: 0.60, wb: 2.45, tw: 1.06, wr: 0.60, tyre: 0.42, hull: [3.1, 1.0, -1.0, -3.1], rad: 1.38, pitch: 0.55, view: 1.42 },
-    Buggy:       { type: 'Car',   note: 'Light, spins and flips fastest',  top: 140, boost: 186, engine: 18, weight: 0.9, grip: 1.12, turn: 1.18, air: 1.38, wb: 1.35, tw: 0.98, wr: 0.54, wrF: 0.42, tyre: 0.44, hull: [1.0, -1.0], rad: 1.05, pitch: 1.35, view: 0.9 },
+    Pickup:      { type: 'Truck', note: 'Good at everything',              top: 132, boost: 178, weight: 2.2, grip: 1.00, turn: 1.00, air: 1.00, wb: 1.55, tw: 0.95, wr: 0.50, tyre: 0.36, hull: [1.35, -1.35], rad: 1.08, pitch: 1.0, view: 1.0 },
+    Rig:         { type: 'Truck', note: 'Slow to turn, hard to stop',      top: 118, boost: 156, weight: 8.0, grip: 1.05, turn: 0.72, air: 0.70, wb: 2.75, tw: 1.02, wr: 0.62, tyre: 0.46, hull: [3.0, 1.0, -1.0, -3.0], rad: 1.3, pitch: 0.62, view: 1.38, six: true },
+    Brute:       { type: 'Truck', note: 'Rolls over rocks and fences',     top: 120, boost: 160, weight: 4.2, grip: 0.95, turn: 1.00, air: 0.95, wb: 1.60, tw: 1.18, wr: 0.88, tyre: 0.72, hull: [1.4, -1.4], rad: 1.4, pitch: 0.78, view: 1.12, crush: 0.45 },
+    Interceptor: { type: 'Car',   note: 'Fastest, loves to slide',         top: 158, boost: 214, weight: 1.6, grip: 0.86, turn: 1.05, air: 1.05, wb: 1.45, tw: 0.90, wr: 0.44, tyre: 0.38, hull: [1.3, -1.3], rad: 1.02, pitch: 0.9, view: 0.95 },
+    Scrapper:    { type: 'Car',   note: 'Armoured, built for ramming',     top: 138, boost: 184, weight: 3.0, grip: 1.10, turn: 1.02, air: 0.95, wb: 1.45, tw: 0.88, wr: 0.44, tyre: 0.32, hull: [1.4, -1.3], rad: 1.08, pitch: 1.1, view: 0.97 },
+    Rally:       { type: 'Car',   note: 'Sticks to the sand, turns fast',  top: 146, boost: 194, weight: 1.4, grip: 1.32, turn: 1.14, air: 1.10, wb: 1.35, tw: 0.90, wr: 0.47, tyre: 0.32, hull: [1.2, -1.2], rad: 1.04, pitch: 1.25, view: 0.93 },
+    Hotrod:      { type: 'Car',   note: 'Rockets off the line, slippery',  top: 150, boost: 206, weight: 1.3, grip: 0.78, turn: 1.00, air: 1.10, wb: 1.65, tw: 0.95, wr: 0.58, wrF: 0.42, tyre: 0.52, hull: [1.4, -1.3], rad: 1.02, pitch: 0.8, view: 0.96 },
+    Hearse:      { type: 'Car',   note: 'Long, calm, carries a coffin',    top: 136, boost: 190, weight: 2.6, grip: 0.98, turn: 0.90, air: 0.90, wb: 1.78, tw: 0.90, wr: 0.46, tyre: 0.34, hull: [1.9, 0, -1.9], rad: 1.06, pitch: 0.75, view: 1.05 },
+    Camper:      { type: 'Truck', note: 'Tall holiday van, soft and bouncy', top: 124, boost: 168, weight: 2.8, grip: 0.95, turn: 1.04, air: 1.15, wb: 1.35, tw: 0.90, wr: 0.48, tyre: 0.34, hull: [1.25, -1.25], rad: 1.12, pitch: 1.4, view: 1.04 },
+    Bus:         { type: 'Truck', note: 'Huge and tough, corners like a house', top: 112, boost: 150, weight: 9.5, grip: 1.00, turn: 0.66, air: 0.60, wb: 2.45, tw: 1.06, wr: 0.60, tyre: 0.42, hull: [3.1, 1.0, -1.0, -3.1], rad: 1.38, pitch: 0.55, view: 1.42 },
+    Buggy:       { type: 'Car',   note: 'Light, spins and flips fastest',  top: 140, boost: 186, weight: 0.9, grip: 1.12, turn: 1.18, air: 1.38, wb: 1.35, tw: 0.98, wr: 0.54, wrF: 0.42, tyre: 0.44, hull: [1.0, -1.0], rad: 1.05, pitch: 1.35, view: 0.9 },
   },
   air: {                    // tricks while airborne
     spin: 4.2,              // steer: turning speed, rad/s
@@ -375,11 +377,12 @@ const CONFIG = {
     botSkill: 0.6,          // 0 = harmless, 1 = nasty
     nitroStart: 0.33, nitroGain: 1.0, dodgeWindow: 1.0,  // hit nitro this many seconds before a missile lands to dodge it
     pickupSeconds: 14, pickupGap: 62,                    // seconds until a pickup returns, metres between them
-    commentator: 1.0,       // loudness of the commentator
+    commentator: 0,         // loudness of the commentator, 0 = none. For 1 = normal, put commentary.mp3 beside this file
     superSeconds: 3, superSpeed: 1.4,                    // Super nitro: this many times the normal nitro speed
     health: { Pickup: 100, Rig: 160, Brute: 130, Interceptor: 85, Scrapper: 125, Buggy: 80, Rally: 90, Hotrod: 85, Hearse: 115, Camper: 115, Bus: 180 },
     carrierSpeed: 0.86,     // top speed while carrying the flag
-    ramDamage: 1.8, missileDamage: 38, drumDamage: 34, missileRadius: 10, missileSpeed: 66, missileTurn: 2.6,
+    ramDamage: 1.35, ramFrom: 5, ramMax: 45, botRam: 0.6, // health per m/s of impact above ramFrom, most one hit can take, share for computer drivers
+    missileDamage: 38, drumDamage: 34, missileRadius: 10, missileSpeed: 66, missileTurn: 2.6,
     ghostSeconds: 5, pushRadius: 25, pushTo: 50, pushSlow: 2, mushRadius: 5, mushSeconds: 5, hookRange: 55,
     shieldSeconds: 3, jamRadius: 30, jamSeconds: 3, cloudRadius: 17, cloudSeconds: 6, drumSeconds: 40,
   },
@@ -1231,7 +1234,7 @@ const birdM = new M4(), birdM2 = new M4(), MIRROR = new M4().makeRotationY(Math.
                instead, and part of what is lost is handed back as forward speed.
    Height comes from the four wheels. If the ground drops away faster than gravity, it flies.
    CONFIG.vehicles holds how each one drives; BODIES below holds how each one looks.        */
-const VEH = CONFIG.vehicles, VEH_NAMES = Object.keys(VEH).sort((a, b) => (VEH[a].type === 'Car') - (VEH[b].type === 'Car')), DRIVE = { ...CONFIG.truck };
+const VEH = CONFIG.vehicles, VEH_NAMES = Object.keys(VEH).sort((a, b) => (VEH[a].type === 'Car') - (VEH[b].type === 'Car')), DRIVE = { ...CONFIG.truck }; for (const k in VEH) VEH[k].engine = CONFIG.truck.engine * CONFIG.truck.acceleration * Math.pow(2.2 / VEH[k].weight, CONFIG.truck.weightAccel);
 let car = VEH[VEH_NAMES[0]];                   // what you are driving
 const truck = {
   x: 0, y: 0, z: 20, fly: 0, yaw: 0, vx: 0, vy: 0, vz: 0, yawRate: 0, steer: 0, speed: 0, vF: 0, vL: 0, slip: 0,
@@ -1902,7 +1905,7 @@ function thumbs() {
   drawGarage();
 }
 function drawGarage() {
-  const v = VEH[Net.kind], bar = (n, x) => `<span>${n}</span><u style="--v:${Math.round(clamp(x, .08, 1) * 100)}%"></u>`; if (v) for (const e of document.querySelectorAll('.spec')) e.innerHTML = `<b>${v.type}. ${v.note}</b><i>${bar('Speed', (v.boost - 120) / 95)}${bar('Health', B$.health[Net.kind] / 180)}${bar('Weight', Math.sqrt(v.weight / 9.5))}${bar('Grip', (v.grip * v.turn - .5) / 1.1)}${bar('Tricks', (v.air - .45) / .95)}</i>`;
+  const v = VEH[Net.kind], bar = (n, x) => `<span>${n}</span><u style="--v:${Math.round(clamp(x, .08, 1) * 100)}%"></u>`; if (v) for (const e of document.querySelectorAll('.spec')) e.innerHTML = `<b>${v.type}. ${v.note}</b><i>${bar('Speed', (v.boost - 120) / 95)}${bar('Acceleration', (v.engine - 8) / 21)}${bar('Health', B$.health[Net.kind] / 180)}${bar('Ramming', Math.sqrt(v.weight / 9.5))}${bar('Grip', (v.grip * v.turn - .5) / 1.1)}${bar('Tricks', (v.air - .45) / .95)}</i>`;
   for (const b of document.querySelectorAll('.garage button')) b.setAttribute('aria-checked', b.dataset.k === Net.kind); }
 
 /* ===== 14. MULTIPLAYER =================================================================
@@ -1916,7 +1919,7 @@ function drawGarage() {
    and sends its state. Other trucks are drawn slightly in the past, blended between updates.
    Everything received comes from another person's browser, so it is checked before use.
    Changing the terrain or message layout? Raise PROTOCOL so old and new versions don't mix.  */
-const PROTOCOL = 5, APP_ID = 'dune-and-tide-q7m2x9';
+const PROTOCOL = 6, APP_ID = 'dune-and-tide-q7m2x9';
 const num = (v, a, b) => typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : null;
 const cleanName = s => String(s ?? '').replace(/[^\p{L}\p{N}\p{Emoji_Presentation} _.'-]/gu, '').trim().slice(0, 14);
 const utf = new TextEncoder(), unutf = new TextDecoder(), hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join('');
@@ -1985,7 +1988,7 @@ const Net = {
   },
   handle(p, kind, d, direct) {
     p.alive = performance.now();
-    if (kind === 'hi') this.onHello(p, d); else if (kind === 's') this.onState(p, d, direct); else if (kind === 'x') this.onBreak(d); else if (kind === 'rtc' && !direct) this.onSignal(p, d); else if (p.met && /^[amghkb]$/.test(kind)) Battle.onEvent(p, kind, d);
+    if (kind === 'hi') this.onHello(p, d); else if (kind === 's') this.onState(p, d, direct); else if (kind === 'x') this.onBreak(d); else if (kind === 'rtc' && !direct) this.onSignal(p, d); else if (p.met && /^[amghkbr]$/.test(kind)) Battle.onEvent(p, kind, d);
   },
   // --- direct links. Of each pair, the lower id makes the offer ---
   dial(p) {
@@ -2201,15 +2204,15 @@ const icon = k => k ? POWERS[k].url : 'data:image/gif;base64,R0lGODlhAQABAAAAACH
 const CUES = {"welcome":[[0.2,3.14,"Welcome to the wasteland! Start your engines!"],[3.44,3.24,"Good evening, road warriors! Let's make some noise!"],[6.78,3.43,"Fresh drivers, fresh sand, and absolutely no insurance!"]],"soon":[[10.31,2.17,"Flag incoming! Twenty seconds!"],[12.58,2.28,"Get ready! A flag is about to drop!"],[14.96,2.78,"Eyes on the map! Here comes a flag!"]],"flag":[[17.84,2.44,"The flag is up! Go, go, go!"],[20.38,3.06,"Flag on the field! First one there takes it!"],[23.54,2.38,"There it is! Somebody grab that flag!"]],"take_me":[[26.02,2.15,"You have the flag! Now run!"],[28.27,2.58,"Flag's yours! Everybody is coming for you!"],[30.96,2.35,"You've got it! Head for the green beam!"]],"take":[[33.4,3.02,"Somebody has grabbed the flag! After them!"],[36.52,1.94,"The flag is on the move!"],[38.56,1.46,"And we have a runner!"]],"break_me":[[40.12,2.89,"Your shield is gone! The flag is loose!"],[43.11,1.64,"Ouch! You dropped the flag!"]],"break":[[44.85,2.68,"The shield is broken! Loose flag!"],[47.63,2.72,"The flag is down! Anybody's game!"],[50.45,2.02,"They've lost it! The flag is loose!"]],"cap_me":[[52.57,1.54,"Captured! What a run!"],[54.21,2.21,"That's your flag! Beautiful driving!"],[56.52,2.23,"You did it! The crowd goes wild!"]],"cap":[[58.85,1.62,"The flag is captured!"],[60.57,2.01,"And that one is in the bag!"],[62.67,2.63,"Flag delivered! Somebody stop that driver!"]],"none":[[65.41,2.23,"Nobody wanted it? The flag is gone!"],[67.74,2.04,"Time's up! No flag for anyone!"]],"wreck_me":[[69.89,1.68,"Boom! You're scrap metal!"],[71.66,2.02,"Oh, that's going to leave a mark!"],[73.78,1.48,"And you are walking home!"],[75.37,1.72,"That car had a good life!"]],"kill_me":[[77.19,1.8,"What a hit! You flattened them!"],[79.09,1.94,"Wrecked! That one's all yours!"],[81.13,1.93,"Down they go! Lovely work!"],[83.16,2.06,"Somebody call a tow truck!"]],"wreck":[[85.33,1.94,"Another one bites the dust!"],[87.37,2.16,"Kaboom! There goes another one!"],[89.63,2.5,"That car is now a pile of spare parts!"]],"double":[[92.23,1.79,"Double wreck! Unbelievable!"],[94.12,2.34,"Two in a row! You're on fire!"]],"dodge":[[96.56,1.79,"Dodged it! How did you do that?"],[98.45,1.5,"Missed by a whisker!"],[100.05,1.32,"Oh, what a dodge!"]],"back":[[101.48,2.41,"Sent right back! Return to sender!"]],"stunt":[[103.98,1.48,"Look at that thing fly!"],[105.56,2.16,"What a landing! Ten out of ten!"],[107.82,2.46,"Is it a car? Is it a bird?"]],"super":[[110.38,2.46,"Super nitro! Hold on to your hat!"],[112.93,1.66,"Whoa! Look at that thing go!"]],"low":[[114.69,2.17,"You're smoking! Find a repair!"],[116.96,2.1,"One more hit and you are toast!"]],"ready":[[119.17,3.13,"Last Stand is next! No second chances!"],[122.4,2.5,"Five flags done! Now it gets ugly!"]],"stand":[[125.0,2.73,"Last Stand! Last car rolling wins it all!"],[127.82,2.61,"No respawns! No mercy! Go!"]],"two":[[130.53,1.91,"Only two left! This is it!"]],"out_me":[[132.54,2.78,"And you're out! Sit back and enjoy the chaos!"]],"hurry":[[135.42,2.09,"Thirty seconds left! Finish it!"]],"win_me":[[137.61,2.24,"You win! Champion of the wasteland!"],[139.95,2.62,"It's all over! You are the last one standing!"]],"win":[[142.67,2.01,"It's all over! We have a winner!"],[144.78,2.11,"That's the match! What a battle!"],[146.99,2.51,"Time is up! The healthiest car wins!"]],"bot_flag":[[149.6,1.83,"Rustbeard has the flag!"],[151.53,2.13,"Mama Diesel has the flag!"],[153.75,1.84,"Sir Skids has the flag!"],[155.7,1.98,"Granny Torque has the flag!"],[157.77,2.07,"Captain Clunk has the flag!"]],"bot_wreck":[[159.94,1.55,"Rustbeard is wrecked!"],[161.59,1.87,"Mama Diesel is down!"],[163.56,2.02,"Sir Skids is in pieces!"],[165.67,2.29,"Granny Torque has blown a gasket!"],[168.07,2.07,"Captain Clunk has clunked out!"]]};
 const Caster = {
   on: load('caster', 1), buf: null, src: null, busy: 0, rank: 0, last: {}, wait: 0,
-  fetch() { if (this.asked || !Sound.ctx) return; this.asked = true; fetch('commentary.mp3').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => Sound.ctx.decodeAudioData(b)).then(b => { this.buf = b; }).catch(e => console.warn('No commentary sound:', e.message)); },
+  fetch() { if (this.asked || !Sound.ctx || !B$.commentator) return; this.asked = true; fetch('commentary.mp3').then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => Sound.ctx.decodeAudioData(b)).then(b => { this.buf = b; }).catch(e => console.warn('No commentary sound:', e.message)); },
   say(k, rank = 1, pick) {                     // a more important line cuts off a lesser one; otherwise it is skipped
-    if (!this.on || game.mode !== 'play' || !CUES[k]) return; const t = performance.now() / 1000; if (t < this.busy && rank <= this.rank) return; if (t < this.wait && rank < 2) return;
+    if (!B$.commentator || !this.on || game.mode !== 'play' || !CUES[k]) return; const t = performance.now() / 1000; if (t < this.busy && rank <= this.rank) return; if (t < this.wait && rank < 2) return;
     let i = pick; if (i === undefined) { i = Math.floor(Math.random() * CUES[k].length); if (i === this.last[k]) i = (i + 1) % CUES[k].length; } const c = CUES[k][i]; if (!c) return; this.last[k] = i; this.busy = t + c[1]; this.wait = this.busy + 1.6; this.rank = rank; this.said = k;
     const e = $('say'); e.textContent = c[2]; e.classList.add('on'); clearTimeout(this.timer); this.timer = setTimeout(() => e.classList.remove('on'), c[1] * 1000 + 700);
     const x = Sound.ctx; if (!x || !this.buf) return; try { this.src?.stop(); } catch {} const s = this.src = x.createBufferSource(), g = x.createGain(); s.buffer = this.buf; g.gain.value = 1.5 * B$.commentator; s.connect(g); g.connect(Sound.master); s.start(x.currentTime + .02, c[0], c[1]);
   },
   toggle() { this.on = this.on ? 0 : 1; store('caster', this.on); if (!this.on) { try { this.src?.stop(); } catch {} $('say').classList.remove('on'); } this.draw(); },
-  draw() { for (const b of document.querySelectorAll('.cast')) b.textContent = 'Commentator: ' + (this.on ? 'On' : 'Off'); },
+  draw() { for (const b of document.querySelectorAll('.cast')) b.hidden = !B$.commentator, b.textContent = 'Commentator: ' + (this.on ? 'On' : 'Off'); },
   watch() {                                    // things that are easiest to notice by comparing with a moment ago
     const c = M.c; if (c !== this.c) { const was = this.c; this.c = c; if (M.ph === 'flag') { if (c === Me.id) this.say('take_me', 3); else if (isBot(c)) this.say('bot_flag', 2, +c.slice(3)); else if (c) this.say('take', 2); else if (was) this.say(was === Me.id ? 'break_me' : 'break', 3); } }
     const f = M.ph === 'break' && !!M.f; if (f && !this.f) this.say('soon', 2); this.f = f; const low = !Me.dead && Me.hp < Me.max * .3; if (low && !this.low) this.say('low', 1); this.low = low;
@@ -2349,6 +2352,16 @@ const Battle = {
   radius() { return !B$.stormStart ? 1e6 : M.ph === 'stand' ? B$.stormStart * clamp(M.t / B$.standSeconds, 0, 1) : 0; },
 
   arm(F) { if (M.c === F.id) { if (!F.armed) { F.armed = true; F.guard = B$.flagShield; } } else { F.armed = false; F.guard = 0; } },
+  // --- ramming. The car that drives into the other one deals the damage and takes none; in a head-on crash both get hurt.
+  // A car on a hook is the one that gets hurt, never the car that pulled it in.
+  crash(F, p, a, b, vn, w) {                   // a, b: how fast F and p were closing in; w: weight of p compared with F
+    const t = now(), reel = (P, Q) => P.pull && P.pull.by === Q.id && P.pull.to > t, hit = (P, Q, share, w) => {   // Q hits P
+      if (share < .35 || vn <= B$.ramFrom) return; const d = Math.min(B$.ramMax, (vn - B$.ramFrom) * B$.ramDamage * Math.min(1, share * 1.25) * clamp(Math.sqrt(w), .55, 1.9) * (Q.bot >= 0 ? B$.botRam : 1)); if (d < 1) return;
+      if (P.local) this.rammed(P, Q, d); else if (Q.local) { const m = Q.rams ??= {}; if (!(m[P.id] > t)) { m[P.id] = t + .8; Net.cast('r', [P.id, Q.id, Math.round(d)]); } }
+    };
+    if (reel(p, F)) { p.pull.to = Math.min(p.pull.to, t + 1); hit(p, F, 1, 1); } else if (reel(F, p)) { F.pull.to = Math.min(F.pull.to, t + 1); hit(F, p, 1, 1); } else { const n = a + b || 1; hit(p, F, a / n, 1 / w); hit(F, p, b / n, w); }
+  },
+  rammed(P, Q, d) { const m = P.ramBy ??= {}, t = now(); if (m[Q.id] > t || P.dead) return; m[Q.id] = t + .8; if (Q.mind) { Q.mind.charge = 0; Q.mind.rest = t + 4 + Math.random() * 5; } this.hurt(P, d, Q.id, 'ram'); },
   // --- damage. Only ever applied by the browser that owns the car ---
   hurt(F, dmg, by, k, drop) {
     if (!F.local || F.dead || F.paused || !F.live || on(F, 'safe') || M.ph === 'end') return; if (k !== 'ram' && k !== 'storm' && on(F, 'shield')) return;
@@ -2357,7 +2370,7 @@ const Battle = {
   },
   onHit(v, by, k, dmg, drop) {
     const V = this.byId(v), A = this.byId(by); if (!V) return; if (v === Me.id) { Hud.hit = 1; if (k !== 'ram') cam.shake = Math.max(cam.shake, .4); }
-    if (by === Me.id && v !== Me.id && game.mode === 'play' && k !== 'ram') Stunts.add(k === 'dodge' ? '' : `Hit ${V.name}`, 20 + dmg * 2, .5); if (A && A.local && k !== 'dodge') nitro(A, k === 'ram' ? .12 : .2); if (drop && this.isHost() && M.c === v) this.freeFlag(V.T);
+    if (by === Me.id && v !== Me.id && game.mode === 'play' && k !== 'ram') Stunts.add(k === 'dodge' ? '' : `Hit ${V.name}`, 20 + dmg * 2, .5); if (by === Me.id && v !== Me.id && k === 'ram' && dmg && game.mode === 'play') Stunts.add(`Rammed ${V.name}, ${dmg} damage`, 10 + dmg * 2, .3); if (A && A.local && k !== 'dodge') nitro(A, k === 'ram' ? .12 : .2); if (drop && this.isHost() && M.c === v) this.freeFlag(V.T);
   },
   dodged(F) { nitro(F, .35); if (F.me) { Stunts.add('Dodged', 80, 1); toast('Dodged'); Caster.say('dodge', 2); } },
   wreck(F, by) { F.hp = 0; F.dead = true; F.deadAt = now(); F.wake = now() + B$.respawnSeconds; F.slots = [0, 0, 0]; F.fx = { ...VOID }; if (M.ph === 'stand') F.out = true; Net.cast('k', [F.id, by]); this.onWreck(F.id, by); },
@@ -2391,7 +2404,7 @@ const Battle = {
     else if (e.k === DRUM) { const s = e.d > 0 ? Math.max(0, e.v) + 24 : -3; this.drums.push({ id: F.id + ':' + e.e, by: F.id, x: e.x + dx * 3, y: e.y + 1.5, z: e.z + dz * 3, vx: Math.sin(e.w) * s, vz: Math.cos(e.w) * s, vy: e.d > 0 ? 9 : 2, age: 0, spin: 0, g: this.model('drum') }); }
     else if (e.k === HOOK) {
       const O = e.t && this.byId(e.t), end = () => O && !O.dead ? O.T : { x: e.x + dx * 45, y: e.y, z: e.z + dz * 45 }; Fx.add(new THREE.Mesh(G_LINE, flash('#3a3036')), .75, (m, k) => { const a = F.T, b = end(), q = Math.min(1, k * 5); m.position.set(a.x, a.y + 1.4, a.z); tmpP.set(b.x, b.y + 1, b.z); m.lookAt(tmpP); m.scale.set(1, 1, Math.max(.1, m.position.distanceTo(tmpP) * q)); }); Sound.blip('square', 240, 1200, .18, .14 * near);
-      if (O && O.local && !O.dead && !on(O, 'safe')) { if (on(O, 'shield') && !e.r) { this.reflect(O, F, HOOK); return; } const x = F.T.x - O.T.x, z = F.T.z - O.T.z, d = Math.hypot(x, z) || 1; if (d < B$.hookRange * 1.5) { const v = Math.min(40, d / .8); O.T.vx *= .2; O.T.vz *= .2; this.fling(O, x / d, z / d, v, 7.5); O.T.bumpCool = t + 1.2; this.hurt(O, 15, F.id, 'hook'); } }
+      if (O && !on(O, 'shield')) O.pull = { by: F.id, to: t + 2 }; if (O && O.local && !O.dead && !on(O, 'safe')) { if (on(O, 'shield') && !e.r) { this.reflect(O, F, HOOK); return; } const x = F.T.x - O.T.x, z = F.T.z - O.T.z, d = Math.hypot(x, z) || 1; if (d < B$.hookRange * 1.5) { const v = Math.min(40, d / .8); O.T.vx *= .2; O.T.vz *= .2; this.fling(O, x / d, z / d, v, 7.5); this.hurt(O, 12, F.id, 'hook'); } }
     } else if (e.k === SHIELD) { if (F.local) F.fx.shield = t + B$.shieldSeconds; }
     else if (e.k === JAM) { Fx.ring(e.x, e.y, e.z, B$.jamRadius, '#ffe14a', .7); this.dome(e, '#ffe14a', B$.jamRadius); Sound.blip('sawtooth', 1400, 60, .5, .2 * near); for (const G of others(B$.jamRadius)) { if (on(G, 'safe') || on(G, 'shield')) continue; G.fx.jam = t + B$.jamSeconds; if (G.me) toast('Lights out!'); this.hurt(G, 0, F.id, 'jam'); } }
     else if (e.k === SUPER) { if (F.local) { F.fx.super = t + B$.superSeconds; F.T.boostAt = t; const T = F.T; T.vx += Math.sin(T.yaw) * 12; T.vz += Math.cos(T.yaw) * 12; } if (F.me) { cam.shake = .5; Caster.say('super', 2); } Sound.blip('sawtooth', 70, 420, .9, .35 * near); }
@@ -2462,7 +2475,8 @@ const Battle = {
   onBots(p, L, time, direct) { if (p.id !== this.host || this.isHost() || !Array.isArray(L)) return; for (const d of L.slice(0, DRIVERS.length)) { if (!Array.isArray(d) || !DRIVERS[d[0]]) continue; const b = this.bot(d[0]); b.local = false; b.alive = performance.now(); Net.onState(b, [time, ...d.slice(1)], direct); } },
   onEvent(p, kind, d) {
     const speaks = id => id === p.id || (isBot(id) && p.id === this.host);
-    if (kind === 'm') { this.onMatch(p, d); return; } if (kind === 'g') { if (Number.isInteger(d) && SPOTS[d]) Pick.take(d); return; } if (kind === 'b') { if (typeof d === 'string') this.popDrum(d); return; }
+    if (kind === 'm') { this.onMatch(p, d); return; }
+    if (kind === 'r') { if (!Array.isArray(d)) return; const P = this.byId(d[0]), Q = this.byId(d[1]), n = num(d[2], 0, B$.ramMax); if (P && P.local && Q && n && (Q === p || (isBot(d[1]) && !Q.local)) && Math.hypot(P.T.x - Q.T.x, P.T.z - Q.T.z) < 25) this.rammed(P, Q, n); return; } if (kind === 'g') { if (Number.isInteger(d) && SPOTS[d]) Pick.take(d); return; } if (kind === 'b') { if (typeof d === 'string') this.popDrum(d); return; }
     if (kind === 'a') { if (!d || !speaks(d.f) || !POWERS[d.k]) return; const F = this.byId(d.f), R = HALF * 2, e = { k: d.k, f: d.f, e: num(d.e, 0, 1e6), x: num(d.x, -R, R), y: num(d.y, -50, 200), z: num(d.z, -R, R), w: num(d.w, -7, 7), v: num(d.v, -90, 90), d: d.d === -1 ? -1 : 1, l: d.l ? 1 : 0, r: d.r ? 1 : 0, t: typeof d.t === 'string' ? d.t.slice(0, 16) : '' }; if (F && !Object.values(e).includes(null) && game.mode === 'play') this.perform(e, F); return; }
     if (!Array.isArray(d) || !speaks(d[0])) return; const by = typeof d[1] === 'string' ? d[1] : ''; if (kind === 'k') this.onWreck(d[0], by); else if (kind === 'h') this.onHit(d[0], by, typeof d[2] === 'string' ? d[2] : '', num(d[3], 0, 200) ?? 0, !!d[4]);
   },
@@ -2489,12 +2503,12 @@ function ram(F) {
     if (p === F || p.dead || p.paused) continue; const O = p.T, ax = O.x - T.x, az = O.z - T.z; if (Math.abs(ax) > 12 || Math.abs(az) > 12 || Math.abs(O.y - T.y) > 2) { if (p.shave) p.shave = 0; continue; }
     const V = p.V, reach = C.rad + V.rad; let touch = false; for (const o of C.hull) for (const q of V.hull) {
       const dx = T.x + Math.sin(T.yaw) * o - O.x - Math.sin(O.yaw) * q, dz = T.z + Math.cos(T.yaw) * o - O.z - Math.cos(O.yaw) * q, dist = Math.hypot(dx, dz) || .01, pen = reach - dist; if (pen <= 0) continue; touch = true;
-      const nx = dx / dist, nz = dz / dist, vn = -((T.vx - O.vx) * nx + (T.vz - O.vz) * nz); T.x += nx * pen * .12; T.z += nz * pen * .12; if (vn <= 0 || T.bumpCool > now()) continue;
-      const a = -(T.vx * nx + T.vz * nz), b = O.vx * nx + O.vz * nz, hitter = a > b, k = vn * CONFIG.net.bump * (hitter ? .6 : 1.15) * 2 * V.weight / (V.weight + C.weight); T.vx += nx * k; T.vz += nz * k;
+      const nx = dx / dist, nz = dz / dist, vn = -((T.vx - O.vx) * nx + (T.vz - O.vz) * nz); T.x += nx * pen * .12; T.z += nz * pen * .12; if (vn <= 0 || T.bumpCool > now()) continue; const reel = p.pull && p.pull.by === F.id && p.pull.to > now();
+      const a = -(T.vx * nx + T.vz * nz), b = O.vx * nx + O.vz * nz, hitter = a > b || reel, k = (reel ? .35 : 1) * vn * CONFIG.net.bump * (hitter ? .6 : 1.15) * 2 * V.weight / (V.weight + C.weight); T.vx += nx * k; T.vz += nz * k;
       if (vn > 2.5) {
         T.bumpCool = now() + .35; T.heaveV = (T.heaveV || 0) + 1; T.yawRate += clamp((nx * Math.cos(T.yaw) - nz * Math.sin(T.yaw)) * o * vn * .07, -2.4, 2.4); if (vn > 9 && !hitter) { T.vy = Math.max(T.vy, Math.min(vn * .32, 6)); T.fly += .15; }
         const near = mine ? 1 : clamp(1 - Math.hypot(T.x - truck.x, T.z - truck.z) / 120, 0, 1); if (mine) { cam.shake = Math.max(cam.shake, clamp(vn * .03, .08, .6)); if (hitter) Stunts.bump(p, vn); } if (near && (mine || !p.me)) { Sound.crash(clamp(vn / 9, .3, 2), null, near); for (let i = 0; i < Math.min(14, vn); i++) Smash.piece(T.x - nx, T.y + .9, T.z - nz, nx * 3 + (Math.random() - .5) * 8, 2 + Math.random() * 4, nz * 3 + (Math.random() - .5) * 8, .2, PAINTS[Math.random() < .5 ? p.paint : F.paint]); }
-        if (vn > 5) Battle.hurt(F, (vn - 3) * B$.ramDamage * (hitter ? .3 : 1) * 2 * V.weight / (V.weight + C.weight), p.id, 'ram', vn > 9 && !hitter); if (F.dead) return;
+        Battle.crash(F, p, Math.max(a, 0), Math.max(b, 0), vn, V.weight / C.weight); if (F.dead) return;
       }
     }
     if (mine) { const d = Math.hypot(ax, az), rel = Math.hypot(T.vx - O.vx, T.vz - O.vz); if (touch) p.shave = -1; else if (d < 4.8 && rel > 15 && p.shave !== -1) p.shave = 1; else if (d > 8) { if (p.shave === 1 && !(F.shaved > now())) { F.shaved = now() + 2; Stunts.add('Close shave', 45, .3); nitro(F, .1); } p.shave = 0; } }
@@ -2510,7 +2524,8 @@ const Bot = {
     const T = b.T, d = (x, z) => Math.hypot(x - T.x, z - T.z), foes = Battle.fighters().filter(F => F !== b && !F.dead && !F.paused && !on(F, 'invis')), near = foes.map(F => [d(F.T.x, F.T.z) * (F.id === b.mind.last ? 1.5 : 1), F]).sort((p, q) => p[0] - q[0])[0];
     if (M.ph === 'flag') { if (M.c === b.id) return M.d; if (M.c) { const C = Battle.byId(M.c); if (C && (b.bot % 3 || d(C.T.x, C.T.z) < 260)) return [C.T.x + C.T.vx * .6, C.T.z + C.T.vz * .6]; } else if (b.bot % 4 !== 3) return M.f; }
     if (M.ph === 'stand') { if (d(...M.f) > Math.min(330, Battle.radius() * .72)) return M.f; }
-    if (b.slots.filter(k => !k).length > 1 || !near || near[0] > 260) { let best = null, bd = 420; SPOTS.forEach((s, i) => { const q = d(s.x, s.z) + hash(i, b.bot) * 90; if (s.back <= now() && q < bd && q > 6) { bd = q; best = s; } }); if (best && (b.slots.indexOf(0) >= 0)) return [best.x, best.z]; } if (near) return [near[1].T.x + near[1].T.vx * .4, near[1].T.z + near[1].T.vz * .4]; return [0, 0];
+    if (near && near[0] < 85 && now() > (b.mind.rest || 0)) { b.mind.charge ||= now() + 5; if (now() < b.mind.charge) { const O = near[1].T, l = Math.min(1.2, near[0] / 35); if (near[0] < 45) b.mind.push = now() + .5; return [O.x + O.vx * l, O.z + O.vz * l]; } b.mind.charge = 0; b.mind.rest = now() + 5 + Math.random() * 6; }
+    if (b.slots.filter(k => !k).length > 1 || !near || near[0] > 260) { let best = null, bd = 420; SPOTS.forEach((s, i) => { const q = d(s.x, s.z) + hash(i, b.bot) * 90; if (s.back <= now() && q < bd && q > 6) { bd = q; best = s; } }); if (best && (b.slots.indexOf(0) >= 0)) return [best.x, best.z]; } if (near) { const O = near[1].T, l = Math.min(1.2, near[0] / 35); return [O.x + O.vx * l, O.z + O.vz * l]; } return [0, 0];
   },
   think(b, dt) {
     const m = b.mind, T = b.T, t = now(); if ((m.t -= dt) < 0) { m.t = .35 + Math.random() * .3; m.goal = this.goal(b); if (inland(T.x, T.z) < 45) m.goal = [0, 0]; }
