@@ -1,6 +1,6 @@
 # Dune & Tide
 
-A car battle on a breakable desert island, for one player or several together, in the browser. Race to a marked zone, then wreck everyone in it: five zones, two minutes each, most points wins. A minigun and a missile launcher on every car, eleven power-ups, eleven wasteland vehicles, computer drivers to fill the gaps, cel-shaded.
+A car battle on a breakable 4 km desert island, for one player or several together, in the browser. Race to a marked zone, then wreck everyone in it: five zones, two minutes each, most points wins. Whoever has the most wrecks carries a bounty. Power-ups come down by parachute in boxes you can shoot. A minigun and a missile launcher on every car, eleven power-ups, eleven wasteland vehicles, computer drivers to fill the gaps, cel-shaded.
 
 Everything is in `index.html`. Host it on any static site (GitHub Pages works) and share the link: everyone who opens it is on the same island.
 
