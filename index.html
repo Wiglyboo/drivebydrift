@@ -454,6 +454,7 @@ const CONFIG = {
     stun: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'],
     turn: [],               // optional TURN servers: { urls, username, credential }
   },
+  frameRate: 60,            // most frames per second while driving: 30, 60 or 0 for no limit. Players can change it in the settings
   autoResolution: true,     // quietly lowers the resolution if the frame rate is poor
   volume: 0.55,
 };
@@ -516,7 +517,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(1300, 24, 16), new THREE.Sha
       gl_FragColor = vec4(c, 1.);
     }`,
 }));
-sky.renderOrder = -10; sky.frustumCulled = false;
+sky.renderOrder = 10; sky.frustumCulled = false;
 scene.add(sky);
 
 /* ===== 3. TERRAIN =======================================================================
@@ -702,9 +703,13 @@ const swash = (x, z, t) => { const s = shoreS(x, z); return 0.12 * Math.sin(t * 
    and everything standing on the sand gets an ink outline (see INK further down).      */
 const uTime = { value: 0 };
 const GLSL_NOISE = `
+  uniform sampler2D uNoise;
   float h21(vec2 p){ p = fract(p*vec2(.1031,.1030)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x); }
-  float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
-    return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x), mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x), f.y); }`;
+  float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return texture2D(uNoise, (i+f+.5)/256.).r; }`;
+const uNoise = { value: (() => {                // random values, blended by the graphics chip: one look-up instead of four sums per pixel
+  const n = 256, d = new Uint16Array(n * n); let s = 7; for (let i = 0; i < d.length; i++) { s = Math.imul(s ^ s >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; const r = Math.imul(s ^ s >>> 13, 0x297a2d39) >>> 0; d[i] = THREE.DataUtils.toHalfFloat(r / 4294967296); }
+  const t = new THREE.DataTexture(d, n, n, THREE.RedFormat, THREE.HalfFloatType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+})() };
 const SWASH = `float swash(float s,float t){ return .12*sin(t*.62+s*${(K * 7).toFixed(8)})+.05*sin(t*1.03-s*${(K * 19).toFixed(8)}); }`;
 // Replaces the usual smooth light falloff with steps. soft = width of the blend between two steps
 const cel = soft => `vec3 getGradientIrradiance(vec3 normal, vec3 lightDirection){ float d = dot(normal, lightDirection);
@@ -712,20 +717,20 @@ const cel = soft => `vec3 getGradientIrradiance(vec3 normal, vec3 lightDirection
 
 const sandMat = new THREE.MeshToonMaterial({ vertexColors: true });
 sandMat.onBeforeCompile = sh => {
-  sh.uniforms.uTime = uTime;
+  sh.uniforms.uTime = uTime; sh.uniforms.uNoise = uNoise;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
     attribute vec4 aInfo; varying vec4 vInfo; varying vec3 vWp;`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>
     vInfo = aInfo; vWp = (modelMatrix*vec4(position,1.)).xyz;`);
   sh.fragmentShader = sh.fragmentShader.replace('#include <gradientmap_pars_fragment>', cel('.028')).replace('#include <common>', `#include <common>
     uniform float uTime; varying vec4 vInfo; varying vec3 vWp; ${GLSL_NOISE} ${SWASH}
-    float line(float x, float w){ float f = fwidth(x); return (1.-smoothstep(w-f, w+f, abs(x)))*(1.-smoothstep(.5, 1.6, f/w*.5)); }
+    float line(float x, float w, float f){ return (1.-smoothstep(w-f, w+f, abs(x)))*(1.-smoothstep(.5, 1.6, f/w*.5)); }
     // a bundle of old, broken, parallel wheel marks running in direction a
     float marks(vec2 p, float a, float s){
-      vec2 d = vec2(sin(a), cos(a)); float l = dot(p, d), u = dot(p, vec2(d.y, -d.x)) + 11.*sin(l*.014 + s) + s*31.;
-      float here = smoothstep(.62, .70, vn(vec2(u*.05, l*.011) + s*17.)), id = floor(u/1.55), q = fract(u/1.55) - .5;
+      vec2 d = vec2(sin(a), cos(a)); float l = dot(p, d), u = dot(p, vec2(d.y, -d.x)) + 11.*sin(l*.014 + s) + s*31., fu = fwidth(u);
+      float here = smoothstep(.62, .70, vn(vec2(u*.05, l*.011) + s*17.)); if (here <= 0.) return 0.; float id = floor(u/1.55), q = fract(u/1.55) - .5;
       float broken = smoothstep(.36, .50, vn(vec2(l*.055 + id*7.3, id*3.1 + s)));
-      return here*broken*line(q*1.55, .028 + .03*h21(vec2(id, s)));
+      return here*broken*line(q*1.55, .028 + .03*h21(vec2(id, s)), fu);
     }`)
     .replace('#include <color_fragment>', `#include <color_fragment>
     { // vInfo = (distance inland, signed and plain distance to the trail, sand ripples)
@@ -737,16 +742,17 @@ sandMat.onBeforeCompile = sh => {
       float m = max(max(marks(P, .62, 1.), marks(P, 2.05, 2.)), marks(P, 1.35, 3.))*dry;
       c *= mix(vec3(1.), ink*1.12, m*.62);
       // the trail: packed, slightly darker sand with ruts worn into it
+      float fy = fwidth(vInfo.y), fg = fwidth(P.x*1.3); if (vInfo.z < 7.) {
       float e = vInfo.z + (n-.5)*2.2, hw = 1.-smoothstep(3.4, 5.6, e), y = vInfo.y + (vn(vec2(P.x+P.y, P.x-P.y)*.05)-.5)*1.6;
       c *= mix(vec3(1.), vec3(.90,.84,.76), hw*.75);
-      float rut = max(max(line(y-.95, .16), line(y+.95, .16)), max(line(y-2.3, .09), line(y+.35, .07))*.7), wear = smoothstep(.22,.5,vn(P*.12+4.));
-      rut = max(rut, max(line(y+2.75, .08), line(y-3.6,.07))*.7); c *= mix(vec3(1.), ink, rut*wear*(1.-smoothstep(4.,6.5,vInfo.z))*.6);
+      float rut = max(max(line(y-.95, .16, fy), line(y+.95, .16, fy)), max(line(y-2.3, .09, fy), line(y+.35, .07, fy))*.7), wear = smoothstep(.22,.5,vn(P*.12+4.));
+      rut = max(rut, max(line(y+2.75, .08, fy), line(y-3.6,.07, fy))*.7); c *= mix(vec3(1.), ink, rut*wear*(1.-smoothstep(4.,6.5,vInfo.z))*.6); }
       // grit
-      vec2 gp = P*1.3, gi = floor(gp); float gh = h21(gi+3.7), gr = length(fract(gp)-.5-(vec2(h21(gi+1.),h21(gi+2.))-.5)*.6);
-      c *= 1. - .30*step(.93, gh)*(1.-smoothstep(.05,.09, gr))*(1.-smoothstep(.05,.14,fwidth(gp.x)))*dry;
-      float lvl = swash((P.x+P.y)*.7, uTime), sea = 1. - smoothstep(60., 90., vInfo.x);
+      vec2 gp = P*1.3, gi = floor(gp); float gh = h21(gi+3.7); if (gh >= .93 && fg < .14) { float gr = length(fract(gp)-.5-(vec2(h21(gi+1.),h21(gi+2.))-.5)*.6);
+      c *= 1. - .30*(1.-smoothstep(.05,.09, gr))*(1.-smoothstep(.05,.14,fg))*dry; }
+      if (vInfo.x < 90.) { float lvl = swash((P.x+P.y)*.7, uTime), sea = 1. - smoothstep(60., 90., vInfo.x);
       float damp = (1. - smoothstep(.24, .34, vWp.y + (n-.5)*.10))*sea, soaked = (1. - smoothstep(.02, .09, vWp.y - lvl))*sea;
-      c *= mix(vec3(1.), vec3(.76,.69,.63), damp); c = mix(c, c*.72 + vec3(.05,.08,.09), soaked*.8);
+      c *= mix(vec3(1.), vec3(.76,.69,.63), damp); c = mix(c, c*.72 + vec3(.05,.08,.09), soaked*.8); }
       diffuseColor.rgb = c;
     }`);
 };
@@ -798,7 +804,7 @@ const waterMat = new THREE.ShaderMaterial({
       #include <fog_fragment>
     }`,
 });
-waterMat.uniforms.uTime = uTime;
+waterMat.uniforms.uTime = uTime; waterMat.uniforms.uNoise = uNoise;
 
 /* ===== 5. SCENERY =======================================================================
    Each kind of prop is one merged, vertex-coloured geometry drawn with one InstancedMesh.
@@ -948,7 +954,7 @@ function shedOn(b, w, d, hi, lo, seed, kind) {   // w along x, d along z; the ro
 }
 
 // Old wood and rusty iron: streaks and blotches drawn in each object's own space, plus stepped light
-const grime = m => { m.onBeforeCompile = sh => {
+const grime = m => { m.onBeforeCompile = sh => { sh.uniforms.uNoise = uNoise;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOb;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOb = position;');
   sh.fragmentShader = sh.fragmentShader.replace('#include <gradientmap_pars_fragment>', cel('.02')).replace('#include <common>', `#include <common>
     varying vec3 vOb; ${GLSL_NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>
@@ -984,11 +990,25 @@ for (const [name, p] of Object.entries(PROPS)) {
 function addItem(type, matrix, tint) {         // returns a handle; its slot can move as others are removed
   const p = PROPS[type], i = p.items.length; if (i >= p.max) return null;
   const it = { p, i, tint }; p.items.push(it); p.mesh.setMatrixAt(i, matrix); if (p.tint) { p.mesh.setColorAt(i, tint || WHITE); p.mesh.instanceColor.needsUpdate = true; }
-  p.mesh.count = i + 1; if (p.ink) p.ink.count = i + 1; p.mesh.instanceMatrix.needsUpdate = true; return it;
+  p.mesh.instanceMatrix.needsUpdate = true; showItem(it, true); return it;
+}
+const swapM = new Float32Array(16);
+function swapItems(p, a, b) {                  // trade places in the pool
+  if (a === b) return; const A = p.mesh.instanceMatrix.array, x = p.items[a], y = p.items[b]; swapM.set(A.subarray(a * 16, a * 16 + 16)); A.copyWithin(a * 16, b * 16, b * 16 + 16); A.set(swapM, b * 16); p.items[a] = y; p.items[b] = x; y.i = a; x.i = b; p.mesh.instanceMatrix.needsUpdate = true;
+  if (p.tint) { const C = p.mesh.instanceColor.array; for (let k = 0; k < 3; k++) { const t = C[a * 3 + k]; C[a * 3 + k] = C[b * 3 + k]; C[b * 3 + k] = t; } p.mesh.instanceColor.needsUpdate = true; }
+}
+function showItem(it, on) { const p = it.p, n = p.mesh.count; if (on === it.i < n) return; swapItems(p, it.i, on ? n : n - 1); p.mesh.count = on ? n + 1 : n - 1; if (p.ink) p.ink.count = p.mesh.count; }
+let cullAt = 0; const cullAll = () => { cullAt = 0; };
+function cullItems() {                         // a few times a second, with a wide margin so nothing pops in at the edge and shadows from outside still fall into view
+  if (--cullAt > 0) return; cullAt = 4; camera.updateMatrixWorld(); const e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1, fx = -e[8] / l, fz = -e[10] / l, q = camera.position, half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.max(camera.aspect, 1)), wide = Math.tan(Math.min(1.4, half * (1 + Math.min(.5, Math.abs(e[9]) * .6)) + (camera.view?.enabled ? .3 : 0) + .2));
+  for (const k in PROPS) {
+    const p = PROPS[k], A = p.mesh.instanceMatrix.array, seen = i => { if (p.items[i].flying) return true; const x = A[i * 16 + 12] - q.x, z = A[i * 16 + 14] - q.z, f = x * fx + z * fz; return f > -40 && Math.abs(x * fz - z * fx) < (f + 40) * wide + 34; };
+    let i = 0, j = p.items.length - 1; for (;;) { while (i <= j && seen(i)) i++; while (j > i && !seen(j)) j--; if (i >= j) break; swapItems(p, i++, j--); } p.mesh.count = i; if (p.ink) p.ink.count = i;
+  }
 }
 function removeItem(it) {
-  const p = it.p, last = p.items.pop(); if (last !== it) { p.items[it.i] = last; const A = p.mesh.instanceMatrix.array; A.copyWithin(it.i * 16, last.i * 16, last.i * 16 + 16); if (p.tint) { const C = p.mesh.instanceColor.array; C.copyWithin(it.i * 3, last.i * 3, last.i * 3 + 3); p.mesh.instanceColor.needsUpdate = true; } last.i = it.i; }
-  p.mesh.count = p.items.length; if (p.ink) p.ink.count = p.items.length; p.mesh.instanceMatrix.needsUpdate = true; it.i = -1;
+  showItem(it, false); const p = it.p, last = p.items.pop(); if (last !== it) { p.items[it.i] = last; const A = p.mesh.instanceMatrix.array; A.copyWithin(it.i * 16, last.i * 16, last.i * 16 + 16); if (p.tint) { const C = p.mesh.instanceColor.array; C.copyWithin(it.i * 3, last.i * 3, last.i * 3 + 3); p.mesh.instanceColor.needsUpdate = true; } last.i = it.i; }
+  p.mesh.instanceMatrix.needsUpdate = true; it.i = -1;
 }
 
 /* ===== 6. CHUNKS ========================================================================
@@ -1011,7 +1031,7 @@ function makeSlot() {
   w.boundingSphere = new THREE.Sphere(new V3(CHUNK / 2, 0, CHUNK / 2), 62); g.boundingSphere = new THREE.Sphere(new V3(CHUNK / 2, 0, CHUNK / 2), 90);
   const l = new THREE.BufferGeometry(); l.setAttribute('position', buf(WIRE_MAX * 2, 3)); l.boundingSphere = new THREE.Sphere(new V3(CHUNK / 2, 0, CHUNK / 2), 110);
   const c = { key: null, cx: 0, cz: 0, H: new Float32Array(NV * NV), sand: new THREE.Mesh(g, sandMat), water: new THREE.Mesh(w, waterMat), wire: new THREE.LineSegments(l, wireMat), big: [], small: [], solids: [], wires: [], detail: false, seen: 0 };
-  c.sand.receiveShadow = c.sand.castShadow = true; c.water.renderOrder = 1; c.wire.castShadow = true;
+  c.sand.receiveShadow = c.sand.castShadow = true; c.water.renderOrder = 1; c.sand.renderOrder = 5; c.wire.castShadow = true;
   for (const m of [c.sand, c.water, c.wire]) { m.visible = false; scene.add(m); } return c;
 }
 
@@ -1646,7 +1666,7 @@ const Dust = {                                 // one ring buffer of soft points
           #include <fog_fragment>
         }`,
     }));
-    this.points.frustumCulled = false; this.points.renderOrder = 3; scene.add(this.points);
+    this.points.material.uniforms.uNoise = uNoise; this.points.frustumCulled = false; this.points.renderOrder = 3; scene.add(this.points);
   },
   emit(x, y, z, vx, vy, vz, o) {
     if (!this.limit) return;
@@ -1939,7 +1959,7 @@ function saveBest() { if (game.mode === 'title') return; const b = game.best, s 
 function newRun() {
   saveBest(); Object.assign(game, { mode: 'play', score: 0, combo: 1, chain: 0, grace: 0, drift: 0, told: false, smashed: 0, hadBest: game.best.score > 0 }); Battle.enter(); showUI(); Net.beat(true);
 }
-function travelTo(x, z, yaw = truck.yaw) { setTruck(x, z, yaw); cam.init = false; updateChunks(true); setTruck(x, z, yaw); }
+function travelTo(x, z, yaw = truck.yaw) { cullAll(); setTruck(x, z, yaw); cam.init = false; updateChunks(true); setTruck(x, z, yaw); }
 function showUI() {
   $('start').hidden = game.mode !== 'title'; $('pause').hidden = game.mode !== 'pause'; $('hud').hidden = game.mode === 'title'; $('hud').classList.toggle('still', game.mode === 'pause'); $('touch').classList.toggle('live', game.mode === 'play'); if (game.mode !== 'play') BigMap.show(false);
   if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
@@ -2882,17 +2902,20 @@ function advance(dt) {                         // one frame of game time
   if (game.mode === 'play') { if (!Me.dead) updateScore(dt); updateHUD(); }
   updateChunks(false); updateCamera(dt, uTime.value); Sound.update(dt, game.mode === 'play' && !Me.dead);
 }
+let fps = load('fps', CONFIG.frameRate), idle = false; if (![30, 60, 0].includes(fps)) fps = CONFIG.frameRate;   // 0 = as fast as the screen
+addEventListener('blur', () => { idle = true; }); addEventListener('focus', () => { idle = false; });
 function frame(now) {
   requestAnimationFrame(frame);
+  const cap = game.mode === 'pause' ? 12 : game.mode === 'title' || idle ? 30 : fps; if (cap && now - last < 1000 / cap - 5.7) return;   // skip screen refreshes that aren't needed. The margin copes with uneven timing and 75 and 90 Hz screens
   const raw = (now - last) / 1000; last = now;
   if (game.mode !== 'pause') {
     advance(clamp(raw, 0, 0.05));
-    if (CONFIG.autoResolution && raw < .25 && ++perf.n > 60) {   // skip the first second, then judge 90-frame averages
-      perf.sum += raw; if (perf.n >= 150) { if (perf.sum / 90 > 1 / 42 && resScale > .55) { resScale *= .85; resize(); } perf.n = 60; perf.sum = 0; }
+    if (CONFIG.autoResolution && game.mode === 'play' && !idle && raw < .25 && ++perf.n > 60) {   // skip the first second, then judge 90-frame averages
+      perf.sum += raw; if (perf.n >= 150) { if (perf.sum / 90 > (cap === 30 ? 1 / 24 : 1 / 42) && resScale > .55) { resScale *= .85; resize(); } perf.n = 60; perf.sum = 0; }
     }
   }
   else Net.update(clamp(raw, 0, .05));          // friends keep moving while you are paused
-  Net.placeLabels(); Hud.cross(); renderer.render(scene, camera);
+  Net.placeLabels(); Hud.cross(); cullItems(); renderer.render(scene, camera);
 }
 
 Birds.init(); Dust.init(); Tracks.init(); Smash.init(); Battle.init();
@@ -2909,7 +2932,7 @@ $('bMute').onclick = $('bMute2').onclick = e => { Sound.mute(!Sound.muted); e.cu
 $('bQual').onclick = $('bQual2').onclick = $('bQual3').onclick = e => { nextQuality(); e.currentTarget.blur(); };
 if (game.best.score) $('bestStart').textContent = `Your best stunt score: ${fmt(game.best.score)}`;
 $('bStart').textContent = 'Start driving'; $('bStart').disabled = false;
-window.GAME = { Guns, G$, Net, Battle, M, Me, Bot, Hud, Pick, SPOTS, SITES, OBST, lying, Sound, Waves, now, POWERS, on, CONFIG, truck, game, cam, input, keys, renderer, advance, chunks, loaded, scene, camera, travelTo, CAMPS, BIOMES, RAMPS, ROADS, PROPS, BigMap, Smash, Stunts, groundAt, inland, heightFn, campAt, roadNear, fromCamp, VEH, car: () => car, HALF };   // handy in the browser console
+window.GAME = { cull: () => { cullAll(); cullItems(); }, frame, Guns, G$, Net, Battle, M, Me, Bot, Hud, Pick, SPOTS, SITES, OBST, lying, Sound, Waves, now, POWERS, on, CONFIG, truck, game, cam, input, keys, renderer, advance, chunks, loaded, scene, camera, travelTo, CAMPS, BIOMES, RAMPS, ROADS, PROPS, BigMap, Smash, Stunts, groundAt, inland, heightFn, campAt, roadNear, fromCamp, VEH, car: () => car, HALF };   // handy in the browser console
 requestAnimationFrame(frame); Net.start();
 </script>
 </body>
