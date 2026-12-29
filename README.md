@@ -1,16 +1,21 @@
 # Dune & Tide
 
-A car battle on a breakable 4 km desert island, for one player or several together, in the browser. Race to a marked zone, then wreck everyone in it: five zones, two minutes each, most points wins. Whoever has the most wrecks carries a bounty. Power-ups come down by parachute in boxes you can shoot. A minigun and a missile launcher on every car, eleven power-ups, eleven wasteland vehicles, computer drivers to fill the gaps, cel-shaded.
+A car battle on a breakable 4 km desert island, for one player or several together, in the browser. Two modes:
+
+- **Death race**: three laps of a 2 km track, eight cars. Guns unlock and power-ups drop once the first car finishes lap 1. The finishing place and every wreck pay points, and the most points wins. Leave the track for more than 5 seconds and homing missiles come down on you until you are back on it.
+- **Zone battle**: race to a marked zone, then wreck everyone in it. Five zones, two minutes each.
+
+Whoever has the most wrecks carries a bounty. A minigun and a missile launcher on every car, eleven power-ups, eleven wasteland vehicles, computer drivers to fill the gaps, cel-shaded.
 
 Three ways to play:
 
-- **Public match**: puts you in the first lobby with space (8 drivers at most). It starts after 20 seconds, with computer drivers in the empty places.
-- **Play with friends**: make a room and share its link or its name. The leader presses Start.
-- **Play against AI**: choose the difficulty and the number of opponents.
+- **Public match**: puts you in the first Death race lobby with space (8 drivers at most). It starts after 20 seconds, with computer drivers in the empty places.
+- **Play with friends**: make a room and share its link or its name. The leader picks the mode and presses Start.
+- **Play against AI**: choose the mode, the difficulty and the number of opponents.
 
-Whoever arrives during a match joins at the next zone. Everything is in `index.html`; host it on any static site (GitHub Pages works).
+Whoever arrives during a match can watch, and joins at the next zone or the next race. Everything is in `index.html`; host it on any static site (GitHub Pages works).
 
-- Tunable values are in the `CONFIG` object at the top of the script: vehicles, island size, how easily things break, stunt points, driving feel. The match rules (points, zone size, times) are in `CONFIG.battle`, the countdown and joining times in `CONFIG.lobby`.
+- Tunable values are in the `CONFIG` object at the top of the script: vehicles, island size, how easily things break, stunt points, driving feel. The match rules (points, zone size, times) are in `CONFIG.battle`, the laps, off-track rule, ramps and obstacles in `CONFIG.race`, the countdown and joining times in `CONFIG.lobby`.
 - Multiplayer settings are in `CONFIG.net`. Players meet through free public MQTT brokers (messages are encrypted), then connect directly over WebRTC when their networks allow it. If not, play continues through the brokers. Add your own broker or TURN server there for something more dependable.
 - Lettering: Big Shoulders Stencil and Saira Extra Condensed, both under the SIL Open Font License 1.1, stored inside `index.html`.
 - 3D graphics use [Three.js](https://threejs.org), loaded from a CDN.
