@@ -468,6 +468,7 @@ const CONFIG = {
     at: [-690, 400], radius: 115,                        // where it stands, metres from the middle to the wall
     seconds: 240, endSeconds: 16, cars: 8,               // length of a match, final standings, cars on the sand
     mound: 4.2, rim: 2.6,                                // height of the hill in the middle, and of the bank along the wall
+    old: { fastTurn: 1.02, trail: 5.6, turn: 75, shift: 9 },   // the earlier controls, used here only: turn rate at top speed (rad/s), grip, how far the pointer turns (degrees) and slides (metres) the drone view
     pillars: 8, lateSeconds: 20,                         // broken columns to hide behind; nobody can join in the last seconds
   },
   race: {                   // Death race: laps of the track round the Scrap Arena
@@ -1704,7 +1705,8 @@ function stepTruck(h, input) {
   const sin = Math.sin(T.yaw), cos = Math.cos(T.yaw);
   let vF = T.vx * sin + T.vz * cos, vL = T.vx * cos - T.vz * sin;                // forward, left
   const v0 = vF;
-  { const back = input.steer * T.steer < 0 || !input.steer, k = h * (back ? 14 : Math.abs(T.steer) < .5 ? 8 : 3); T.steer += clamp(input.steer - T.steer, -k, k); }   // a tap is a small correction, holding the key is a full turn, letting go straightens at once
+  const was_ = Pit.on && P$.old;               // the earlier controls
+  if (was_) { const k = h * (input.steer ? 5.5 : 8); T.steer += clamp(input.steer - T.steer, -k, k); } else { const back = input.steer * T.steer < 0 || !input.steer, k = h * (back ? 14 : Math.abs(T.steer) < .5 ? 8 : 3); T.steer += clamp(input.steer - T.steer, -k, k); }   // a tap is a small correction, holding the key is a full turn, letting go straightens at once
 
   // wheels on the ground (or on a ramp)
   const wh = T.wheelH;
@@ -1723,7 +1725,7 @@ function stepTruck(h, input) {
       if (vF > 0.6) { vF = Math.max(0, vF - C.brake * input.brake * h); T.braking = true; }
       else if (vF > -C.reverseSpeed / 3.6 && !input.hand) vF -= C.engine * 0.7 * input.brake * h;
     } else if (vF < 0 && input.throttle > 0) vF += C.brake * 0.5 * h;
-    if (input.hand && vF > .6 && game.mode !== 'title') { const k = 1 - .86 * Math.min(1, Math.abs(input.steer) * 1.4); vF = Math.max(0, vF - (C.brake + C.engine * (input.throttle > 0 ? 1 : 0)) * k * h); T.braking = true; }   // the brake: straight on it stops you hard, with the wheel turned it makes the car slide
+    if (input.hand && vF > .6 && game.mode !== 'title') { const k = 1 - (was_ ? .72 : .86) * Math.min(1, Math.abs(input.steer) * 1.4); vF = Math.max(0, vF - (C.brake + C.engine * (input.throttle > 0 ? 1 : 0)) * k * h); T.braking = true; }   // the brake: straight on it stops you hard, with the wheel turned it makes the car slide
     if (vF > top) vF += (top - vF) * damp(slowed(T) < 1 ? 5 : 1.1, h);
     vF *= Math.exp(-(surf.drag + T.depth * 1.1 + (input.throttle || input.brake ? 0 : C.coastDrag * (1.35 - heavy(car))) + (input.hand ? 0.28 : 0)) * h);
 
@@ -1731,7 +1733,7 @@ function stepTruck(h, input) {
     T.slip = Math.hypot(vF, vL) > 3 ? Math.atan2(vL, Math.max(Math.abs(vF), 0.1)) : 0;
     const holding = Math.abs(T.slip) > 0.28 && input.throttle > 0 && Math.abs(input.steer) > 0.1;
     T.slide += ((input.hand && Math.abs(vF) > 4 ? 1 : holding ? 0.8 : 0) - T.slide) * damp(input.hand ? 9 : 2.6, h);
-    const grip = lerp(surf.grip * car.grip, D.grip * (surf === CONFIG.surfaces.wet ? 1.5 : 1), T.slide);
+    const grip = lerp((was_ && surf === CONFIG.surfaces.trail ? was_.trail : surf.grip) * car.grip, D.grip * (surf === CONFIG.surfaces.wet ? 1.5 : 1), T.slide);
     const lost = vL * damp(grip, h); vL -= lost; vF += Math.sign(vF) * Math.abs(lost) * D.carry * Math.min(1, Math.abs(T.slip) * 1.6);
 
     // --- slopes ---
@@ -1740,7 +1742,7 @@ function stepTruck(h, input) {
     else { vF -= 9.8 * gF * (gF > 0.35 ? 1.2 : 0.6) * h; vL -= 9.8 * gL * 0.32 * h; }
 
     // --- steering ---
-    const sp = Math.abs(vF), turn = Math.min(S.slowTurn, S.sideForce / Math.max(sp, 5));
+    const sp = Math.abs(vF), turn = was_ ? lerp(S.slowTurn, was_.fastTurn, clamp(sp / (C.topSpeed / 3.6), 0, 1)) : Math.min(S.slowTurn, S.sideForce / Math.max(sp, 5));
     let rate = T.steer * turn * car.turn * clamp(vF / 7, -1, 1) * lerp(1, D.handbrakeTurn, T.slide);
     if (vF > 2) rate += clamp(T.slip, -1, 1) * S.selfAlign * lerp(0.6, 1, Math.abs(T.slip));
     if (Help.on && !input.hand && vF > 8) { rate += Help.rate; vL += Help.push * (Help.nx * cos - Help.nz * sin) * h; vF += Help.push * (Help.nx * sin + Help.nz * cos) * h; }
@@ -1748,7 +1750,7 @@ function stepTruck(h, input) {
   } else {                                     // in the air: spin, flip and roll
     T.boosting = T.braking = false; T.slide *= Math.exp(-h);
     const trick = input.hand && T.airTime > .12, roll = trick && Math.abs(input.steer) > .1;
-    T.yawRate += ((trick ? 0 : input.steer * .7 + (vF > 5 ? clamp(Math.atan2(vL, vF), -1, 1) * 2.5 : 0)) - T.yawRate) * damp(trick || input.steer ? 6 : 1.5, h);
+    T.yawRate += ((trick ? 0 : was_ ? input.steer * A.spin * car.air : input.steer * .7 + (vF > 5 ? clamp(Math.atan2(vL, vF), -1, 1) * 2.5 : 0)) - T.yawRate) * damp(trick || input.steer ? 6 : 1.5, h);
     const wantF = trick && !roll ? (input.brake ? -A.flip : A.flip) * car.air : 0, wantB = roll ? -input.steer * A.roll * car.air : 0;
     T.flipV += (wantF - T.flipV) * damp(9, h); T.barrelV += (wantB - T.barrelV) * damp(9, h);
     T.flip += T.flipV * h; T.barrel += T.barrelV * h; T.spun += T.yawRate * h;
@@ -2058,15 +2060,16 @@ const Sound = {
    A drone on a lazy tether. Its heading eases toward the direction of travel, its anchor
    trails the truck, and it aims at a point ahead of where the truck is going.              */
 const cam = { yaw: 0, pos: new V3(), look: new V3(), view: 0, back: 20, height: 10, ahead: 8, lift: 0, spin: 2.4, turn: 0, px: 0, py: 0, fov: CONFIG.camera.fov, shake: 0, init: false };
+function viewOf() { return clamp(load(Pit.on ? 'cameraArena' : 'camera', Pit.on ? 1 : 0) | 0, 0, CONFIG.camera.views.length - 1); }
 function updateCamera(dt, t) {
-  const C = CONFIG.camera, T = truck, title = game.mode === 'title';
+  const C = CONFIG.camera, T = truck, title = game.mode === 'title', was_ = Pit.on && P$.old; if (cam.pit !== Pit.on) { cam.pit = Pit.on; cam.view = viewOf(); }   // the arena starts in the drone view and remembers its own choice
   const v = title ? { back: 15, height: 8.5, lookAhead: 7 } : C.views[cam.view], ease = damp(title ? 9 : 2.4, dt);
   cam.back += (v.back - cam.back) * ease; cam.height += (v.height - cam.height) * ease; cam.ahead += (v.lookAhead - cam.ahead) * ease;
   let want = T.yaw + (v.lead ? T.yawRate * v.lead : 0); if (T.vF > 4) want += clamp(T.slip, -1, 1) * 0.75;                        // look where it is going, not where it points
   cam.yaw += wrapPi(want + (title ? -0.5 : 0) - cam.yaw) * damp(v.lag || C.turnLag, dt);
   // the pointer turns and shifts the view. Only its place on the screen counts, so a still mouse gives a still camera
   const free = game.mode === 'play' && Guns.live && cam.mouse && !BigMap.open && (!Me.dead || Battle.watching), mx = free ? clamp(Guns.mouse[0] / innerWidth * 2 - 1, -1, 1) : 0, my = free ? clamp(1 - Guns.mouse[1] / innerHeight * 2, -1, 1) : 0, soft = damp(C.mouseLag, dt), curve = v => Math.sign(v) * Math.max(0, Math.abs(v) - .06) ** 1.35 * 1.09;
-  cam.turn += (-curve(mx) * (v.turn ?? C.mouseTurn) * Math.PI / 180 - cam.turn) * soft; cam.px += (curve(mx) * (v.shift ?? C.mouseShift) - cam.px) * soft; cam.py += (curve(my) * (v.shift ?? C.mouseShift) - cam.py) * soft;
+  cam.turn += (-curve(mx) * (v.turn ?? (was_ ? was_.turn : C.mouseTurn)) * Math.PI / 180 - cam.turn) * soft; cam.px += (curve(mx) * (v.shift ?? (was_ ? was_.shift : C.mouseShift)) - cam.px) * soft; cam.py += (curve(my) * (v.shift ?? (was_ ? was_.shift : C.mouseShift)) - cam.py) * soft;
   const rear = input.look && game.mode === 'play' && !Me.dead ? Math.PI : 0, s = Math.sin(cam.yaw + cam.turn + rear), c = Math.cos(cam.yaw + cam.turn + rear), sx = s * cam.py - c * cam.px, sz = c * cam.py + s * cam.px, narrow = camera.aspect < 1 ? 1.25 : 1, zoom = C.zoom * narrow * car.view;
   const k = cam.init ? damp(C.moveLag, dt) : 1;
   cam.look.x += (T.x - cam.look.x) * k; cam.look.y += (T.y - cam.look.y) * (cam.init ? damp(5, dt) : 1); cam.look.z += (T.z - cam.look.z) * k; cam.init = true;
@@ -2133,7 +2136,7 @@ function press(c) {                            // things that happen once per pr
   if (Me.dead) { if (bound(c, 'left')) Battle.follow(-1); if (bound(c, 'right')) Battle.follow(1); }
   if (bound(c, 'map')) BigMap.show(!BigMap.open);
   if (bound(c, 'reset') && !Me.dead) resetTruck();
-  if (bound(c, 'view')) { cam.view = (cam.view + 1) % CONFIG.camera.views.length; toast(CONFIG.camera.views[cam.view].name); store('camera', cam.view); }
+  if (bound(c, 'view')) { cam.view = (cam.view + 1) % CONFIG.camera.views.length; toast(CONFIG.camera.views[cam.view].name); store(Pit.on ? 'cameraArena' : 'camera', cam.view); }
   if (cmd.gas && (bound(c, 'back') || bound(c, 'brake'))) { cmd.gas = false; for (const g of BINDS.gas) keys.delete(g); }
 }
 addEventListener('keydown', e => {
@@ -3073,7 +3076,7 @@ const Battle = {
   held() { return game.mode === 'play' && M.ph === 'start' && M.t > 0; },   // everyone waits on the grid
   prize(n) { return B$.arrive[Math.min(n, B$.arrive.length) - 1]; },
   points(id) { return Math.floor(M.s[id] || 0); },
-  table() { if (Race.on) return Race.order(); if (Pit.on) return this.fighters().sort((a, b) => this.kills(b.id) - this.kills(a.id) || (M.x[a.id] || 0) - (M.x[b.id] || 0)); return this.fighters().sort((a, b) => (M.s[b.id] || 0) - (M.s[a.id] || 0)); },
+  table() { if (Race.on) return Race.order(); if (Pit.on) return this.fighters().sort((a, b) => (M.ph === 'end' ? (b.id === M.w) - (a.id === M.w) : 0) || this.kills(b.id) - this.kills(a.id) || (M.x[a.id] || 0) - (M.x[b.id] || 0) || (a.id < b.id ? -1 : 1)); return this.fighters().sort((a, b) => (M.s[b.id] || 0) - (M.s[a.id] || 0)); },
   rank(id) { if (Race.on || Pit.on) { const i = this.table().findIndex(F => F.id === id); return i < 0 ? this.fighters().length : i + 1; } return this.fighters().filter(F => F.id !== id && this.points(F.id) > this.points(id)).length + 1; },
   toZone(T) { return M.f ? Math.hypot(T.x - M.f[0], T.z - M.f[1]) - B$.zoneRadius : 1e9; },   // metres to its edge, negative inside
   inZone(F) { return (M.ph === 'race' || M.ph === 'fight') && !F.dead && !F.paused && this.toZone(F.T) < 0; },
@@ -3499,7 +3502,7 @@ function frame(now) {
 }
 
 Birds.init(); Dust.init(); Tracks.init(); Smash.init(); Battle.init(); Track.init(); LapArt.init(); Pit.init();
-cam.view = clamp(load('camera', 0) | 0, 0, CONFIG.camera.views.length - 1);
+cam.view = viewOf();
 const HOME = (c => [...fromCamp(c, ...CONFIG.world.titleSpot), c.yaw + .6])(SITES[0]); Object.assign(truck, { x: HOME[0], z: HOME[1], yaw: HOME[2] });   // the start screen is a garage in the open
 setQuality(quality); thumbs(); updateChunks(true); setTruck(truck.x, truck.z, truck.yaw); Sound.mute(!!load('mute', 0));
 

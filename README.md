@@ -3,7 +3,7 @@
 A car battle on a breakable 4 km desert island, for one player or several together, in the browser. Three modes:
 
 - **Death race**: three laps of a 4 km track with shortcuts, jumps and wrecking balls, eight cars. Guns unlock after the first kilometre. First across the line wins; wrecks do not count towards the result. Leave the track for more than 5 seconds and homing missiles come down on you until you are back on it.
-- **Arena**: everyone against everyone in a giant colosseum for four minutes, eight cars. The most wrecks wins.
+- **Arena**: everyone against everyone in a giant colosseum for four minutes, eight cars. The most wrecks wins. It uses the earlier, livelier steering and starts in the drone view (`CONFIG.arena.old`); C changes the view, and the Arena remembers its own.
 - **Zone battle**: race to a marked zone, then wreck everyone in it. Five zones, two minutes each.
 
 In a Zone battle the driver with the most wrecks carries a bounty. A minigun and a missile launcher on every car, three power-ups on the ground (repair, extra nitro, homing missile), eleven wasteland vehicles, computer drivers to fill the gaps, cel-shaded.
