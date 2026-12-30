@@ -2,19 +2,19 @@
 
 A car battle on a breakable 4 km desert island, for one player or several together, in the browser. Three modes:
 
-- **Death race**: three laps of a 4 km track with shortcuts, jumps and wrecking balls, eight cars. Guns unlock after the first kilometre. First across the line wins; wrecks do not count towards the result. Leave the track for more than 5 seconds and homing missiles come down on you until you are back on it.
 - **Arena**: everyone against everyone in a giant colosseum for four minutes, eight cars. The most wrecks wins. It uses the earlier, livelier steering and starts in the drone view (`CONFIG.arena.old`); C changes the view, and the Arena remembers its own.
+- **Death race**: three laps of a 4 km track with shortcuts, jumps and wrecking balls, eight cars. Guns are live from the start. First across the line wins; wrecks do not count towards the result. Leave the track for more than 5 seconds and homing missiles come down on you until you are back on it.
 - **Zone battle**: race to a marked zone, then wreck everyone in it. Five zones, two minutes each.
 
-In a Zone battle the driver with the most wrecks carries a bounty. One gun per vehicle, each with its own character (for example a siege cannon on the War Rig, a flamethrower on the Hot Rod, a needle gun on the Buggy), three power-ups on the ground (repair, extra nitro, homing missile), eleven wasteland vehicles, computer drivers to fill the gaps, cel-shaded.
+In a Zone battle the driver with the most wrecks carries a bounty. One gun per vehicle, each with its own character (for example a rocket launcher on the War Rig, a burning oil thrower on the Hot Rod, a sticking canister on the Brute), two power-ups on the ground (repair and shield), eleven wasteland vehicles, computer drivers to fill the gaps, cel-shaded. A repair works at once. A shield is carried until you use it: a second layer of health for 5 seconds, half as big as the vehicle's own.
 
 A wrecked car comes back at the same place, as a ghost for 3 seconds: it drives, but cannot shoot or be shot.
 
-Standard keys: W A S D drive, Shift brakes, Space is nitro, the mouse aims, left click fires the vehicle's gun, holding right click locks a homing missile you picked up, Cmd or F looks back. Everything can be changed under Settings. C switches between the race view, the drone view and the top-down view. Made for laptops and desktops.
+Standard keys: W A S D drive, Space brakes, Shift is nitro, which refills by itself, the mouse aims, left click fires the vehicle's gun, right click uses the shield you picked up, Q and E roll to the side (the War Rig, the Bus and the Brute shove with the shoulder instead), Cmd or F looks back. Everything can be changed under Settings. C switches between the race view, the drone view and the top-down view. Made for laptops and desktops.
 
 Three ways to play:
 
-- **Public match**: puts you in the first Death race lobby with space (8 drivers at most). It starts after 20 seconds, with computer drivers in the empty places.
+- **Public match**: puts you in the first Arena lobby with space (8 drivers at most). It starts after 20 seconds, with computer drivers in the empty places.
 - **Play with friends**: make a room and share its link or its name. The leader picks the mode and presses Start.
 - **Play against AI**: choose the mode, the difficulty and the number of opponents.
 
