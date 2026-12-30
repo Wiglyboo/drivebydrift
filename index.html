@@ -214,7 +214,9 @@
   #speedo { width: 116px; bottom: calc(var(--b) - 5px); } #speedo .val { top: 60px; font-size: 27px; } #speedo .unit { top: 84px; font-size: 11px; }
   #warn { bottom: 104px; font-size: 22px; padding: 5px 20px 6px; } #warn.now { font-size: 28px; } #notices div { font-size: 16px; line-height: 20px; padding: 3px 12px 3px 0; background: rgba(28,21,18,.62); } #notices i { margin: -3px 0; }
   /* held Tab: see-through, so you can go on driving */
-  #board.live { width: min(560px, 80vw); top: 62px; transform: translateX(-50%); z-index: 7; background: rgba(28,21,18,.88); } #board.live::before { height: 9px; } #board.live > b { font-size: 30px; padding: 12px 22px 8px; } #board.live p { font-size: 14px; padding: 0 28px 3px 14px; } #board.live ol { padding: 0 14px 14px; gap: 2px; } #board.live li, #board.live li:first-child { height: 31px; font-size: 18px; } #board.live li:first-child:not(.me) { background: rgba(246,233,207,.07); color: var(--bone); } #board.live li.me { background: var(--bone); color: var(--soot); } #board.live li span { font-size: 18px; } #board.live em { font-size: 20px; } #board.live small { font-size: 16px; } #board.live .out { opacity: .5; }
+  #board { background: rgba(28,21,18,.34); text-shadow: 0 1px 3px rgba(20,14,11,.9); } #board li { background: rgba(28,21,18,.36); } #board li:first-child { background: rgba(255,194,31,.82); text-shadow: none; } #board li.me:not(:first-child) { background: rgba(246,233,207,.80); text-shadow: none; } #board p { opacity: 1; } #board small { opacity: .9; }
+  #after { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; padding: 0 20px 18px; margin-top: -8px; pointer-events: auto; } #board.live #after { display: none; } #after button { padding: 11px 16px 12px; font: 800 34px/.95 var(--big); text-transform: uppercase; background: rgba(28,21,18,.62); color: var(--bone); } #after #bAgain { background: var(--flame); color: var(--soot); text-shadow: none; } #after button:hover, #after #bAgain:hover { background: var(--hazard); color: var(--soot); text-shadow: none; } #after #bAgain:disabled { background: var(--moss); cursor: default; } #board #after small { grid-column: 1 / 3; text-align: center; font-size: 20px; opacity: 1; }
+  #board.live { width: min(560px, 80vw); top: 62px; transform: translateX(-50%); z-index: 7; background: rgba(28,21,18,.34); } #board.live::before { height: 9px; } #board.live > b { font-size: 30px; padding: 12px 22px 8px; } #board.live p { font-size: 14px; padding: 0 28px 3px 14px; } #board.live ol { padding: 0 14px 14px; gap: 2px; } #board.live li, #board.live li:first-child { height: 31px; font-size: 18px; } #board.live li:first-child:not(.me) { background: rgba(28,21,18,.36); color: var(--bone); text-shadow: 0 1px 3px rgba(20,14,11,.9); } #board.live li.me { background: rgba(246,233,207,.80); color: var(--soot); text-shadow: none; } #board.live li span { font-size: 18px; } #board.live em { font-size: 20px; } #board.live small { font-size: 16px; } #board.live .out { opacity: .5; }
   [data-mode][hidden] { display: none !important; }
   #mark small { position: absolute; left: 27px; top: -5px; font: 600 14px/1 var(--text); color: var(--hazard); white-space: pre; text-shadow: 0 0 3px #1c1512, 0 1px 1px #1c1512, 0 0 2px #1c1512; }
 </style>
@@ -238,7 +240,7 @@
     </div>
     <div id="players" hidden><p id="hudNet"></p><div id="listHead"><span class="pt">Points</span><span class="kl">Kills</span><span>Deaths</span></div><div id="list"></div><button id="bInvite">Copy invite link</button></div>
   </div>
-  <div id="cross" hidden><i></i><b></b></div><div id="mark" hidden><svg viewBox="-20 -20 40 40"><path d="M-17-17-8-8M17-17 8-8M-17 17-8 8M17 17 8 8"/></svg><b></b><small></small></div><div id="warn" hidden></div><div id="board" hidden><b></b><p><span>Driver</span><span>Damage</span><span>Kills</span><span>Deaths</span><span>Points</span></p><ol></ol></div>
+  <div id="cross" hidden><i></i><b></b></div><div id="mark" hidden><svg viewBox="-20 -20 40 40"><path d="M-17-17-8-8M17-17 8-8M-17 17-8 8M17 17 8 8"/></svg><b></b><small></small></div><div id="warn" hidden></div><div id="board" hidden><b></b><p><span>Driver</span><span>Damage</span><span>Kills</span><span>Deaths</span><span>Points</span></p><ol></ol><nav id="after"><button id="bAgain">Restart</button><button id="bMenu">Main menu</button><small></small></nav></div>
   <div id="mine">
     <p id="pName"></p>
     <div id="arms"><div id="guns"><div><img alt=""><b></b><i></i></div></div><div id="slots"><div title="Shield"><img alt=""><s></s></div></div></div>
@@ -460,7 +462,7 @@ const CONFIG = {
   battle: {
     zones: 5,               // zones in a match
     startSeconds: 3,        // countdown on the starting grid. The guns are live from the first second
-    raceSeconds: 70, fightSeconds: 50, endSeconds: 16,   // time to reach a zone, time to fight in it, final standings
+    raceSeconds: 70, fightSeconds: 50, endSeconds: 15,   // time to reach a zone, time to fight in it, final standings
     zoneRadius: 160, travel: 1500,                       // metres; how far one battleground is from the next
     arrive: [100, 60, 40, 25, 15],                       // points for the 1st, 2nd, 3rd... car in the zone
     killZone: 50, killRoad: 20,                          // points for wrecking a car: in the zone, on the way there
@@ -526,7 +528,7 @@ const CONFIG = {
   arena: {                  // Arena: everyone against everyone in a colosseum, most points win
     at: [-690, 400], radius: 138,                        // where it stands, metres from the middle to the wall
     killPoints: 100,                                     // points for a kill. Damage gives 1 point for each health taken, shields included
-    seconds: 240, endSeconds: 16, cars: 8,               // length of a match, final standings, cars on the sand
+    seconds: 240, endSeconds: 15, cars: 8,               // length of a match, final standings, cars on the sand
     mound: 4.2, rim: 2.6,                                // height of the hill in the middle, and of the bank along the wall
     old: { fastTurn: 1.02, trail: 5.6, turn: 75, shift: 9 },   // the earlier controls, used here only: turn rate at top speed (rad/s), grip, how far the pointer turns (degrees) and slides (metres) the drone view
     pillars: 8, lateSeconds: 20,                         // broken columns to hide behind; nobody can join in the last seconds
@@ -536,7 +538,7 @@ const CONFIG = {
     offSeconds: 5,          // seconds off the track before homing missiles come down on you
     skyEvery: 2.5, skyDamage: 0.35,                      // seconds between them, share of your full health each one takes
     pace: [.12, .22, 260],  // computer drivers far ahead slow down this much, far behind they speed up this much; metres for the full effect
-    maxSeconds: 580, lastSeconds: 60, endSeconds: 16,    // longest race, time the others get after the first car is home, final standings
+    maxSeconds: 580, lastSeconds: 60, endSeconds: 15,    // longest race, time the others get after the first car is home, final standings
     botGrip: 15,            // how hard computer drivers dare to corner, m/s2
     skip: 150,              // metres you can miss by driving across the sand before you have to go back
     cars: 8, boxEvery: 330, // cars on the grid, metres between rows of power-ups
@@ -2675,6 +2677,7 @@ addEventListener('keydown', e => {
   if (playing && meta) cmd.keys.set(c, performance.now()); if (playing && e.repeat && bound(c)) keys.add(c); if (e.repeat) return;
   if (c === 'Escape') { if (Menu.up) Menu.open(''); else if (BigMap.open) BigMap.show(false); else if (playing) pause(); else if (game.mode === 'pause') resume(); return; }
   if (!playing) { if (bound(c, 'mute')) Sound.mute(!Sound.muted); else if (game.mode === 'pause' && bound(c, 'pause') && !Menu.up) resume(); if (!Menu.up && game.mode === 'title') { if (e.code === 'ArrowLeft' || e.code === 'KeyA') Menu.step(-1); if (e.code === 'ArrowRight' || e.code === 'KeyD') Menu.step(1); if (e.code === 'Enter' && document.activeElement === document.body) { const b = $('start').querySelector('.nav:not([hidden]) .go:not([hidden])'); if (b) b.click(); } } return; }
+  if (c === 'Enter' && M.ph === 'end') { Lobby.again(); return; }
   keys.add(c); if (cmd.gas && bound(c, 'gas')) cmd.gas = false; Sound.start(); press(c);
 });
 addEventListener('beforeunload', e => { if (game.mode === 'play' && performance.now() - cmd.at < 2500) e.preventDefault(); });   // Cmd or Ctrl with W closes the tab: ask first
@@ -2906,7 +2909,7 @@ function drawGarage() {
    and sends its state. Other trucks are drawn slightly in the past, blended between updates.
    Everything received comes from another person's browser, so it is checked before use.
    Changing the terrain or message layout? Raise PROTOCOL so old and new versions don't mix.  */
-const PROTOCOL = 22, APP_ID = 'dune-and-tide-q7m2x9';
+const PROTOCOL = 23, APP_ID = 'dune-and-tide-q7m2x9';
 const num = (v, a, b) => typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : null;
 const cleanName = s => String(s ?? '').replace(/[^\p{L}\p{N}\p{Emoji_Presentation} _.'-]/gu, '').trim().slice(0, 14);
 const utf = new TextEncoder(), unutf = new TextDecoder(), hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join('');
@@ -3003,7 +3006,7 @@ const Net = {
   // --- sending ---
   beat(now) {                                  // "I am here", every 2.5 seconds and whenever something changes
     if (!this.key || this.solo) return; if (now && performance.now() - (this.beatAt || 0) < 250) { this.again ||= setTimeout(() => { this.again = 0; this.beat(true); }, 260); return; } this.beatAt = performance.now();
-    this.post('hi', { n: this.name, p: this.paint, v: this.kind, m: Lobby.on && game.mode === 'title' ? 'lobby' : game.mode, b: this.born, h: document.hidden ? 1 : 0, sc: score() });
+    this.post('hi', { n: this.name, p: this.paint, v: this.kind, m: Lobby.on && game.mode === 'title' ? 'lobby' : game.mode, b: this.born, h: document.hidden ? 1 : 0, r: Me.again ? 1 : 0, sc: score() });
   },
   state(F) {
     const T = F.T, q = (v, k) => Math.round((v || 0) * k) / k, f = (T.grounded ? 1 : 0) | (T.braking ? 2 : 0) | (T.hand ? 4 : 0) | (T.gas ? 8 : 0) | (F.me && game.mode === 'pause' ? 16 : 0) | (T.boosting ? 32 : 0);
@@ -3047,7 +3050,7 @@ const Net = {
   onHello(p, d) {
     if (!d || typeof d !== 'object') return; const first = !p.met, was = p.mode;
     p.name = cleanName(d.n) || 'Driver'; const paint = PAINT_NAMES.includes(d.p) ? d.p : 'White'; const kind = VEH_NAMES.includes(d.v) ? d.v : VEH_NAMES[0]; if (p.rig && (p.paint !== paint || p.kind !== kind)) { dropRig(p.rig); p.rig = null; } p.paint = paint; if (p.kind !== kind) { p.kind = kind; p.max = B$.health[kind]; } p.label.firstChild.style.background = PAINTS[paint];
-    p.mode = ['title', 'lobby', 'play', 'pause'].includes(d.m) ? d.m : 'title'; p.hidden = !!d.h; p.born = num(d.b, 0, 1e14) ?? 0; p.score = num(d.sc, 0, 1e12) ?? 0;
+    p.mode = ['title', 'lobby', 'play', 'pause'].includes(d.m) ? d.m : 'title'; p.hidden = !!d.h; p.again = !!d.r; p.born = num(d.b, 0, 1e14) ?? 0; p.score = num(d.sc, 0, 1e12) ?? 0;
     if (first) { p.met = true; this.beat(true); this.makeRoom(); if (!this.players.has(p.id)) return; const now = performance.now(), keep = this.recent.filter(r => now - r[1] < RESPAWN()).slice(-120).map(r => [r[0], 0, 0, 0]); if (keep.length) this.tell(keep, p); }
     if (game.mode !== 'title') { if (p.mode === 'lobby' && first) notice(`${p.name} is here and joins ${Race.on ? 'the next race' : Pit.on ? 'soon' : 'at the next zone'}`, PAINTS[paint]); else if (/play|pause/.test(p.mode) && !/play|pause/.test(was || '')) { notice(`${p.name} joined the match`, PAINTS[paint]); Sound.chime(3); } }
     if (/title|lobby/.test(p.mode) && p.live) this.unlive(p); if (Lobby.on) Lobby.t = 0;
@@ -3156,7 +3159,7 @@ const Net = {
 const LEVELS = [['Easy', { botSkill: .3, botDamage: .6, botRam: .6 }], ['Normal', { botSkill: .6, botDamage: 1, botRam: 1 }], ['Hard', { botSkill: .95, botDamage: 1.3, botRam: 1.2 }]];
 const roomName = s => String(s ?? '').toLowerCase().trim().replace(/[\s_]+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/^-+|-+$/g, '').slice(0, 24);
 const Lobby = {
-  kind: '', bots: 1, mode: load('mode2', 'pit'), game: 'pit', level: load('level', 1), count: load('rivals', 7), since: 0, t: 0, late: false, note: '',
+  kind: '', bots: 1, mode: load('mode2', 'pit'), game: 'pit', level: load('level', 1), count: load('rivals', 7), since: 0, t: 0, backAt: 0, late: false, note: '',
   get on() { return !!this.kind; },
   get ai() { return this.kind === 'ai'; },
   // --- in and out ---
@@ -3167,7 +3170,8 @@ const Lobby = {
   },
   make() { const A = ['rusty', 'dusty', 'angry', 'lucky', 'mad', 'greasy', 'sandy', 'burnt', 'wild', 'loud', 'toxic', 'crooked', 'hungry', 'stray', 'bent', 'savage'], B = ['camel', 'piston', 'vulture', 'cactus', 'skull', 'bandit', 'gasket', 'scorpion', 'diesel', 'coyote', 'wrench', 'mirage', 'lizard', 'convoy', 'hubcap', 'bucket'], r = crypto.getRandomValues(new Uint16Array(3)), c = `${A[r[0] % 16]}-${B[r[1] % 16]}-${100 + r[2] % 900}`; store('made', c); this.open('private', c); },
   join(text) { const m = String(text).match(/#([^#\s]+)\s*$/), c = roomName(m ? m[1] : text); if (c.length < 3) { this.say('A room name has at least 3 letters or numbers'); return; } this.open('private', c); },
-  leave(note = '') { this.kind = ''; this.friends = false; Net.solo = false; Net.room = Net.code = ''; Net.connect(); Battle.host = ''; this.garage(); try { history.replaceState(null, '', location.pathname + location.search); } catch {} this.note = note; this.show(); },
+  again() { if (M.ph !== 'end' || Me.again) return; Me.again = true; Sound.start(); Sound.chime(3); Hud.t = 0; Net.beat(true); },   // Restart. It goes at once when everybody wants it, otherwise when the countdown ends
+  leave(note = '') { Me.again = false; this.kind = ''; this.friends = false; Net.solo = false; Net.room = Net.code = ''; Net.connect(); Battle.host = ''; this.garage(); try { history.replaceState(null, '', location.pathname + location.search); } catch {} this.note = note; this.show(); },
   say(s) { this.note = s; this.draw(); },
   garage() {                                   // park in the garage again and clear the battlefield away
     saveBest(); game.mode = 'title'; Battle.clear(); Guns.wipe(); for (const b of [...Battle.bots.values()]) Battle.dropBot(b); for (const o of [Battle.wall, Battle.poles, Battle.beam, Battle.gold]) o.visible = false; for (const m of Battle.patchG) m.visible = false; for (const g of Pick.pool) g.visible = false; if (Me.bubble) Me.bubble.visible = false; for (const p of Net.players.values()) { if (p.bubble) p.bubble.visible = false; if (p.live && M.ph === 'lobby') Net.unlive(p); }
@@ -3196,7 +3200,9 @@ const Lobby = {
       const live = Net.friends().length; if (live) this.quietAt = 0; else this.quietAt ||= performance.now(); if (live && this.soon() && !document.hidden) { this.enter(); return; }
       if (!live && performance.now() - this.quietAt > 6000 && performance.now() - Battle.heard > 6000) { M.ph = 'lobby'; M.t = this.kind === 'public' ? CONFIG.lobby.publicSeconds : 0; this.quietAt = 0; }
     } else if (!this.settled) M.t = this.kind === 'public' ? CONFIG.lobby.publicSeconds : 0;
-    else if (Battle.isHost() || this.ai) {
+    else if (Battle.isHost() && !this.ai && performance.now() - this.backAt > 1200 && [Me, ...this.people()].some(p => p.again)) {   // the ones who pressed Restart go again, the others have left by now
+      for (const p of [Me, ...this.people()]) p.again = false; if (this.kind === 'private') M.t = 0; this.start(); return;
+    } else if (Battle.isHost() || this.ai) {
       if (this.kind !== 'public') M.t = 0; else if (M.t <= 0) { this.start(); return; } if (performance.now() - Battle.sent > 1000) Battle.tell();
     } else M.t = Math.max(M.t, 0);
     if ((this.t -= dt) < 0) { this.t = .2; this.draw(); }
@@ -3213,6 +3219,7 @@ const Lobby = {
     if (st && run) { big = mmss(Math.max(0, M.t) + (M.ph === 'race' ? B$.fightSeconds : 0) + .99); small = `A match is on: zone ${M.i + 1} of ${B$.zones}. You join ${this.when()}.`; if (Race.on) { const L = Race.order()[0]; big = L && L.prog > 0 ? `Lap ${Race.lap(L)}/${R$.laps}` : ''; small = 'A Death race is on. You join the next one.'; } if (Pit.on) { big = mmss(Math.max(0, M.t) + .99); small = 'An Arena match is about to end. You join the next one.'; } if (M.ph === 'start') small = 'Starting…'; }
     else if (st && k === 'public') { big = String(Math.ceil(Math.max(0, M.t))); small ||= L.length >= CONFIG.net.maxPlayers ? 'The lobby is full. Get ready.' : 'Arena, 4 minutes. Starts by itself, and AI drivers take the empty places.'; }
     else if (st && k === 'private') small = small || (this.note || (lead === Me ? L.length > 1 ? 'Everyone here? Press Start.' : 'Send your friends the link, or tell them the room name.' : `${lead.name} starts the match.`)); else if (this.ai) small = this.note || 'Pick your vehicle and how hard it should be.';
+    if (Me.again && !run) { big = ''; small = 'Starting again…'; }
     setText($('lobbyBig'), big); $('lobbyBig').hidden = !big; setText($('lobbySmall'), small); const go = $('bGo'); go.hidden = k === 'public' || run || !st || !this.leads; $('bWatch').hidden = !(run && M.ph !== 'end' && Net.friends().length); $('bCopy').hidden = k !== 'private';
     $('optMode').hidden = CONFIG.modes.length < 2 || !(this.ai || k === 'private') || run || !st; if (!$('optMode').hidden) { Menu.pick('oMode', [['Arena', 'pit'], ['Race', 'lap'], ['Zones', 'zone']].filter(q => CONFIG.modes.includes(q[1])), this.game, v => { if (!this.leads) return; this.game = this.mode = v; store('mode2', v); this.note = ''; if (!this.ai) { Battle.host = Me.id; Battle.tell(); } this.draw(); }); for (const b of $('oMode').children) b.disabled = !this.leads; }
     $('optAi').hidden = k !== 'private' || run || !st; if (!$('optAi').hidden) Menu.pick('oAi', [['On', 1], ['Off', 0]], this.bots, v => { if (this.leads) { this.bots = v; this.note = ''; Battle.host = Me.id; Battle.tell(); this.draw(); } }); for (const b of $('oAi').children) b.disabled = !this.leads;
@@ -3612,7 +3619,7 @@ const Battle = {
   enter() { truck.boost = B$.nitroStart; Me.fell = null; Me.wait = false; if (Race.on) Race.reset(Me); this.revive(Me); toast(M.ph === 'start' || Race.on || Pit.on ? 'Get ready' : `Race to zone ${M.i + 1}`); },   // from the lobby into a match that others are in
   // --- the clock (host only) ---
   tell() { this.sent = performance.now(); const p = {}; for (const id in M.s) p[id] = Math.round(M.s[id] * 10) / 10; Net.cast('m', { g: M.g, n: M.n, ph: M.ph, t: Math.round(M.t * 10) / 10, i: M.i, f: M.f, d: M.d, s: p, r: M.r, a: M.a, w: M.w, b: M.b, k: M.k, q: M.q, x: M.x, v: M.v, h: M.h, o: [Lobby.bots, Lobby.now ?? 1, Lobby.game] }); },
-  phase(ph, t) { const was = M.ph; M.ph = ph; M.t = t; Race.prep(); this.changed(was); this.tell(); },
+  phase(ph, t) { const was = M.ph; M.ph = ph; M.t = t; Race.prep(); if (ph === 'lobby') this.tell(); this.changed(was); if (ph !== 'lobby') this.tell(); },
   begin() {                                    // a new match: a clear straight for the grid, then the first zone
     M.g = Lobby.game; if (M.g === 'pit') { Pit.begin(); return; } if (M.g === 'lap') { const at = lapAt(0); Object.assign(M, { f: null, d: [at[0], at[1], wrapPi(at[2])], k: {}, q: {}, x: {}, v: {}, h: '', i: 0, s: {}, r: {}, w: '', a: this.shuffled() }); M.n++; this.phase('start', B$.startSeconds); return; }
     this.past = []; M.f = this.pickZone(null); const [zx, zz] = M.f; let d = [0, 60, 0], top = 1e9;
@@ -3639,6 +3646,7 @@ const Battle = {
   hunted() { const F = M.h && this.byId(M.h); Hud.t = 0; if (!F || game.mode !== 'play') return; if (F === Me && now() - (this.ledAt ?? -99) > 12) { this.ledAt = now(); Sound.chime(4); } },
   add(F, n) { M.s[F.id] = Math.max(0, (M.s[F.id] || 0) + n); },
   run(dt) {
+    if (M.ph === 'end' && Me.again && Net.friends().every(p => p.again)) M.t = 0;
     if (Race.on) { Race.run(dt); return; } if (Pit.on) { Pit.run(dt); return; } M.t -= dt; if (!M.f) return;
     if (M.ph === 'race' || M.ph === 'fight') for (const F of this.fighters()) {
       if (this.inZone(F) && !M.r[F.id]) { const n = M.ph === 'race' ? Object.values(M.r).filter(p => p < LATE).length + 1 : LATE; M.r[F.id] = n; if (n < LATE) this.add(F, this.prize(n)); this.arrived(F.id, n); this.tell(); }
@@ -3669,7 +3677,8 @@ const Battle = {
     if (F === Me) { if (game.mode !== 'play') return; if (n < LATE && !Race.on) gain(this.prize(n)); Sound.chime(n === 1 ? 5 : 3); } 
   },
   changed(was) {                               // runs in every browser when the match moves on
-    if (M.ph === 'lobby') { if (game.mode !== 'title') Lobby.garage(); return; } if (game.mode === 'title') return; Hud.t = 0; const playing = game.mode === 'play', w = this.table()[0], lead = w && this.points(w.id) > 0 ? `${w === Me ? 'You lead' : w.name + ' leads'} with ${this.points(w.id)} points` : '';
+    if (M.ph !== 'lobby') Me.again = false; else Lobby.backAt = performance.now();
+    if (M.ph === 'lobby') { if (game.mode === 'title') return; if (!Me.again) Lobby.leave(); else if (Lobby.ai) Lobby.start(); else Lobby.garage(); return; } if (game.mode === 'title') return; Hud.t = 0; const playing = game.mode === 'play', w = this.table()[0], lead = w && this.points(w.id) > 0 ? `${w === Me ? 'You lead' : w.name + ' leads'} with ${this.points(w.id)} points` : '';
     if (M.ph === 'start') { this.clear(); Guns.wipe(); for (const F of [...this.bots.values(), Me]) if (F.local && F.live) { F.wait = false; F.wasDead = false; F.graceTo = 0; F.fell = null; this.revive(F); } if (playing) toast(Race.on ? `${R$.laps} laps. Guns are live` : Pit.on ? `Most points win. Hold ${keyName(BINDS.map.find(Boolean) || '') || 'the map key'} for the leaderboard` : 'Get ready to race'); }
     if (M.ph === 'race' && Race.on) { if (playing) toast('Go!', 1); Sound.chime(5); return; }
     if (M.ph === 'race') { Pick.waves(M.f); if (playing) { if (was === 'start') toast('Go!', 1); else toast(`Zone ${M.i + 1} is marked`); }; Sound.chime(was === 'start' ? 5 : 4); }
@@ -4207,7 +4216,7 @@ const Mark = {
 const Hud = {
   t: 0, hit: 0, beep: 0,
   cross() {                                    // the crosshair: ring = heat, red = on a car, flash = hit
-    const show = game.mode === 'play' && Guns.seen && !BigMap.open && !Me.dead, e = $('cross'); if (e.hidden === show) { e.hidden = !show; document.body.classList.toggle('aiming', show); } if (!show) return; const t = now(), hot = Me.lock[0] > t, k = hot ? (Me.lock[0] - t) / Me.V.gun.cool : Me.heat[0];
+    const show = game.mode === 'play' && Guns.seen && !BigMap.open && !Me.dead && M.ph !== 'end', e = $('cross'); if (e.hidden === show) { e.hidden = !show; document.body.classList.toggle('aiming', show); } if (!show) return; const t = now(), hot = Me.lock[0] > t, k = hot ? (Me.lock[0] - t) / Me.V.gun.cool : Me.heat[0];
     e.style.transform = `translate(${Guns.mouse[0]}px, ${Guns.mouse[1]}px)`; e.style.setProperty('--k', (k * 360).toFixed(0) + 'deg'); e.className = (hot ? 'hot ' : '') + (Guns.lockOn ? 'lock ' : '') + (t - Guns.hitAt < .12 ? 'hit' : '');
   },
   update(dt) {
@@ -4222,8 +4231,12 @@ const Hud = {
     document.body.classList.toggle('dead', Me.dead); document.body.classList.toggle('over', M.ph === 'end'); const e = $('dead'); e.hidden = !Me.dead || M.ph === 'end'; if (Me.dead) { const S = Battle.watching && Battle.byId(Battle.watching), n = Me.wait ? `You join ${Lobby.when()}` : `Back in ${Math.max(0, Math.ceil(Me.wake - t))}`; e.classList.toggle('tv', !!S); setText($('deadA'), S ? `Watching ${S.name}` : Me.wait ? 'Waiting' : 'Wrecked'); setText($('deadB'), S ? `${n}. ${document.body.classList.contains('touch') ? 'Tap' : 'Click'} for the next driver` : n); }
     for (const id of ['speedo', 'mine']) $(id).style.visibility = Me.dead ? 'hidden' : '';
   },
+  after() {                                    // under the final standings: drive again, or back to the menu when the time is up
+    const b = $('bAgain'), left = Math.max(0, Math.ceil(M.t)), L = [Me, ...Net.friends()], yes = L.filter(p => p.again).length; if (b.disabled !== !!Me.again) b.disabled = !!Me.again;
+    setText(b, Me.again ? 'Ready' : 'Restart'); setText($('after').lastChild, Me.again ? `Restarting in ${left}. ${yes} of ${L.length} drivers ready` : `Back to the main menu in ${left}` + (yes ? `. ${yes} of ${L.length} want to restart` : ''));
+  },
   board() {                                    // final standings
-    const e = $('board'), over = M.ph === 'end', show = over || game.mode === 'play' && (Pit.on || Race.on) && act('map'); e.classList.toggle('live', !over); if (e.hidden === show) e.hidden = !show; if (!show) return; const L = Battle.table().filter(F => !(F === Me && Me.wait) && !(over && Race.on && !M.r[F.id])).slice(0, 8), ol = e.lastChild, w = Battle.byId(M.w); e.classList.toggle('race', Race.on); setText(e.firstChild, !over ? 'Standings' : M.w === Me.id ? 'You win!' : w ? `${w.name} wins` : 'Match over'); while (ol.children.length > L.length) ol.lastChild.remove();
+    const e = $('board'), over = M.ph === 'end', show = over || game.mode === 'play' && (Pit.on || Race.on) && act('map'); e.classList.toggle('live', !over); if (e.hidden === show) e.hidden = !show; if (!show) return; const L = Battle.table().filter(F => !(F === Me && Me.wait) && !(over && Race.on && !M.r[F.id])).slice(0, 8), ol = e.children[2], w = Battle.byId(M.w); e.classList.toggle('race', Race.on); if (over) this.after(); setText(e.firstChild, !over ? 'Standings' : M.w === Me.id ? 'You win!' : w ? `${w.name} wins` : 'Match over'); while (ol.children.length > L.length) ol.lastChild.remove();
     L.forEach((F, i) => { let r = ol.children[i]; if (!r) { r = document.createElement('li'); for (const t of ['span', 'i', 'b', 'small', 'small', 'small', 'em']) r.append(document.createElement(t)); ol.append(r); } const [n, dot, nm, dm, kl, dt, p] = r.children; setText(n, ord(i + 1)); dot.style.background = PAINTS[F.paint]; setText(nm, F === Me ? 'You' : F.name); setText(dm, fmt(Battle.damage(F.id))); setText(kl, String(Battle.kills(F.id))); setText(dt, String(M.x[F.id] || 0)); setText(p, fmt(Battle.points(F.id))); r.className = (F === Me ? 'me' : '') + (!over && F.dead ? ' out' : ''); });
   },
   pointer() {                                  // the way to the zone while you are outside it
@@ -4269,7 +4282,7 @@ const HOME = (c => [...fromCamp(c, ...CONFIG.world.titleSpot), c.yaw + .6])(SITE
 setQuality(quality); thumbs(); updateChunks(true); setTruck(truck.x, truck.z, truck.yaw); Sound.mute(!!load('mute', 0));
 
 $('bResume').onclick = resume;
-$('bQuit').onclick = () => Lobby.leave();
+$('bQuit').onclick = $('bMenu').onclick = () => Lobby.leave(); $('bAgain').onclick = () => Lobby.again();
 cam.mouse = load('mousecam', 1); CONFIG.steering.help = load('help', 1);
 for (const e of document.querySelectorAll('[data-mode]')) e.hidden = !CONFIG.modes.includes(e.dataset.mode); $('bPause').onclick = pause; [...$('guns').children].forEach((b, i) => { b.firstChild.src = GUN_ICON[i]; }); Net.bindUI(); $('map').onclick = () => BigMap.show(true); $('bMapClose').onclick = () => BigMap.show(false); 
 $('bMute').onclick = e => { Sound.mute(!Sound.muted); e.currentTarget.blur(); };
