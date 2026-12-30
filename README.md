@@ -1,6 +1,6 @@
 # Rust in Pieces
 
-A car battle on a breakable 4 km desert island, for one player or several together, in the browser. Three modes:
+A car battle on a breakable 4 km desert island, for one player or several together, in the browser. Three modes. Only the Arena is switched on at the moment; the others come back when they are added to `CONFIG.modes`:
 
 - **Arena**: everyone against everyone in a giant colosseum for four minutes, eight cars. One point for each bit of damage done and 100 for a kill (`CONFIG.arena.killPoints`); the most points win. It uses the earlier, livelier steering and starts in the drone view (`CONFIG.arena.old`); C changes the view, and the Arena remembers its own.
 - **Death race**: three laps of a 4 km track with shortcuts, jumps and wrecking balls, eight cars. Guns are live from the start. First across the line wins; wrecks do not count towards the result. Leave the track for more than 5 seconds and homing missiles come down on you until you are back on it.
@@ -10,7 +10,7 @@ In a Zone battle the driver with the most wrecks carries a bounty. One gun per v
 
 A wrecked car comes back at the same place, as a ghost for 3 seconds: it drives, but cannot shoot or be shot.
 
-Standard keys: W A S D drive, Space brakes, Shift is nitro, which refills by itself, the mouse aims, left click fires the vehicle's gun, right click uses the shield you picked up, Q and E roll to the side (the War Rig, the Bus and the Brute shove with the shoulder instead). Everything can be changed under Settings. C switches between the race view, the drone view and the top-down view. Made for laptops and desktops.
+Standard keys: W A S D drive, Space brakes, Shift is nitro, which refills by itself, the mouse aims, left click fires the vehicle's gun, right click uses the shield you picked up, Q and E roll to the side (the War Rig, the Bus and the Brute shove with the shoulder instead). Holding Tab shows the leaderboard, P pauses, M turns the sound off. Everything can be changed under Settings. C switches between the race view, the drone view and the top-down view. Made for laptops and desktops.
 
 Three ways to play:
 
