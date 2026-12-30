@@ -6,11 +6,11 @@ A car battle on a breakable 4 km desert island, for one player or several togeth
 - **Arena**: everyone against everyone in a giant colosseum for four minutes, eight cars. The most wrecks wins. It uses the earlier, livelier steering and starts in the drone view (`CONFIG.arena.old`); C changes the view, and the Arena remembers its own.
 - **Zone battle**: race to a marked zone, then wreck everyone in it. Five zones, two minutes each.
 
-In a Zone battle the driver with the most wrecks carries a bounty. A minigun and a missile launcher on every car, three power-ups on the ground (repair, extra nitro, homing missile), eleven wasteland vehicles, computer drivers to fill the gaps, cel-shaded.
+In a Zone battle the driver with the most wrecks carries a bounty. One gun per vehicle, each with its own character (for example a siege cannon on the War Rig, a flamethrower on the Hot Rod, a needle gun on the Buggy), three power-ups on the ground (repair, extra nitro, homing missile), eleven wasteland vehicles, computer drivers to fill the gaps, cel-shaded.
 
 A wrecked car comes back at the same place, as a ghost for 3 seconds: it drives, but cannot shoot or be shot.
 
-Standard keys: W A S D drive, Shift brakes, Space is nitro, the mouse aims, left click fires the machine gun, right click a missile (hold it to lock a homing missile), Cmd or F looks back. Everything can be changed under Settings. C switches between the race view, the drone view and the top-down view. Made for laptops and desktops.
+Standard keys: W A S D drive, Shift brakes, Space is nitro, the mouse aims, left click fires the vehicle's gun, holding right click locks a homing missile you picked up, Cmd or F looks back. Everything can be changed under Settings. C switches between the race view, the drone view and the top-down view. Made for laptops and desktops.
 
 Three ways to play:
 
@@ -20,7 +20,7 @@ Three ways to play:
 
 Whoever arrives during a match can watch, and joins at the next zone or the next race, or at once in the Arena. Everything is in `index.html`; host it on any static site (GitHub Pages works).
 
-- Tunable values are in the `CONFIG` object at the top of the script: vehicles, island size, how easily things break, stunt points, driving feel. The match rules (points, zone size, times) are in `CONFIG.battle`, the laps, off-track rule, ramps and obstacles in `CONFIG.race`, the colosseum in `CONFIG.arena`, the countdown and joining times in `CONFIG.lobby`.
+- Tunable values are in the `CONFIG` object at the top of the script: vehicles (speed, health, ramming and gun of each one), island size, how easily things break, stunt points, driving feel. The match rules (points, zone size, times) are in `CONFIG.battle`, the laps, off-track rule, ramps and obstacles in `CONFIG.race`, the colosseum in `CONFIG.arena`, the countdown and joining times in `CONFIG.lobby`.
 - Multiplayer settings are in `CONFIG.net`. Players meet through free public MQTT brokers (messages are encrypted), then connect directly over WebRTC when their networks allow it. If not, play continues through the brokers. Add your own broker or TURN server there for something more dependable.
 - Lettering: Big Shoulders Stencil and Saira Extra Condensed, both under the SIL Open Font License 1.1, stored inside `index.html`.
 - 3D graphics use [Three.js](https://threejs.org), loaded from a CDN.
