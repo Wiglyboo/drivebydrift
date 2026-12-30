@@ -297,6 +297,7 @@
   <div class="opt"><span>Frame rate</span><div id="oFps"></div><small>60 is smooth and runs much cooler than Unlimited on fast screens. 30 is the coolest.</small></div>
   <div class="opt"><label for="oVol">Volume</label><div><input id="oVol" type="range" min="0" max="100" step="5"></div></div>
   <div class="opt"><span>Sound</span><div id="oMute"></div></div>
+  <div class="opt"><span>Camera view</span><div id="oView"></div><small>3rd person sits behind the car. Drone and Top down show more of the arena.</small></div>
   <div class="opt"><span>Mouse camera</span><div id="oCam"></div><small>The view follows the pointer while you drive.</small></div>
   <div class="opt" data-mode="lap"><span>Steering help</span><div id="oHelp"></div><small>Follows the bends a little and keeps you off the edge in a Death race.</small></div>
   <div class="opt"><span>Full screen</span><div id="oFull"></div><small>In full screen, Cmd or Ctrl with W reaches the game. In a window it closes the tab.</small></div>
@@ -482,10 +483,10 @@ const CONFIG = {
   },
   camera: {
     zoom: 1.0,              // LOWER = CLOSER (0.7 is close, 1.4 is far)
-    views: [                // the C key steps through these (metres)
-      { name: 'Race view',     back: 10.5, height: 4.7, lookAhead: 13, fov: 60, turn: 20, shift: 0, lag: 5.5, lead: .22, rise: .3 },   // turn, shift: how much the pointer moves it; lag: higher = follows quicker; lead: looks into the bend; rise: how much it climbs over buildings
-      { name: 'Drone view',    back: 17, height: 25, lookAhead: 5 },
-      { name: 'Top-down view', back: 6,  height: 44, lookAhead: 5 },
+    views: [                // chosen in Settings (metres)
+      { name: '3rd person',    back: 17, height: 7.6, lookAhead: 13, fov: 62, turn: 20, shift: 0, lag: 5.5, lead: .22, rise: .3 },   // turn, shift: how much the pointer moves it; lag: higher = follows quicker; lead: looks into the bend; rise: how much it climbs over buildings
+      { name: 'Drone',    back: 17, height: 25, lookAhead: 5 },
+      { name: 'Top down', back: 6,  height: 44, lookAhead: 5 },
     ],
     mouseTurn: 35,          // degrees the camera turns when the pointer is at the left or right edge (0 = never)
     mouseShift: 6,          // metres it slides toward the pointer
@@ -523,7 +524,7 @@ const CONFIG = {
   },
   modes: ['pit'],           // the game modes players can choose, the first one is standard: pit = Arena, lap = Death race, zone = Zone battle
   arena: {                  // Arena: everyone against everyone in a colosseum, most points win
-    at: [-690, 400], radius: 115,                        // where it stands, metres from the middle to the wall
+    at: [-690, 400], radius: 138,                        // where it stands, metres from the middle to the wall
     killPoints: 100,                                     // points for a kill. Damage gives 1 point for each health taken, shields included
     seconds: 240, endSeconds: 16, cars: 8,               // length of a match, final standings, cars on the sand
     mound: 4.2, rim: 2.6,                                // height of the hill in the middle, and of the bank along the wall
@@ -685,6 +686,7 @@ const TRAVEL = CONFIG.battle.travel, SITE_R = CONFIG.battle.zoneRadius, CAMPS = 
 const SITES = CAMPS.slice();
 const P$ = CONFIG.arena, PIT = { X: P$.at[0], Z: P$.at[1], R: P$.radius, out: P$.radius + 27, H: 0, things: [] };   // the colosseum: a flat floor, a hill in the middle, a bank that rises to the wall
 { const c = { name: 'The Colosseum', X: PIT.X, Z: PIT.Z, r: PIT.out + 10, yaw: 0, kind: 'pit' }; CAMPS.push(c); PIT.camp = c; }
+const PK = PIT.R / 115;                         // the layout was drawn for a radius of 115 m
 const pitLift = (x, z) => { const d = Math.hypot(x - PIT.X, z - PIT.Z); return d > PIT.R + 6 ? 0 : P$.mound * (1 - smooth(9, 27, d)) + P$.rim * smooth(PIT.R - 17, PIT.R - 1, d) * (1 - smooth(PIT.R + 1, PIT.R + 6, d)); };
 const campGrid = new Map(), GCELL = 160, gkey = (a, b) => (a + 512) * 1024 + b + 512;
 function addCamp(c) {
@@ -842,7 +844,7 @@ const addRamp = (type, x, z, yaw, w, l, h) => {
 };
 {
   // the colosseum: kickers along the wall that throw you over the containers, and tables between the hill and the columns
-  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, q = a + Math.PI / 4; addRamp('kick', PIT.X + Math.sin(a) * 86, PIT.Z + Math.cos(a) * 86, a + Math.PI / 2, 10, 13, 2.4); addRamp('hump', PIT.X + Math.sin(q) * 40, PIT.Z + Math.cos(q) * 40, q + Math.PI / 2, 10, 20, 1.8); }
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, q = a + Math.PI / 4; addRamp('kick', PIT.X + Math.sin(a) * 86 * PK, PIT.Z + Math.cos(a) * 86 * PK, a + Math.PI / 2, 10, 13, 2.4); addRamp('hump', PIT.X + Math.sin(q) * 40 * PK, PIT.Z + Math.cos(q) * 40 * PK, q + Math.PI / 2, 10, 20, 1.8); }
   // Scrap Arena: four kickers facing the middle and a big table
   const M = CAMPS[0], at = (c, lx, lz, yaw, ...a) => { const [x, z] = fromCamp(c, lx, lz), d = lapNear(x, z).dist; if (d > 2 && d < LAP.w + a[2] / 2 + 3) return; addRamp(a[0], x, z, yaw + c.yaw, a[1], a[2], a[3]); };
   at(M, 0, 0, 0, 'hump', 12, 26, 2.8);
@@ -1371,7 +1373,7 @@ CAMPS.forEach((c, ci) => {
   }
   if (c.site) { ground(14); return; }
   if (c.kind === 'pit') {
-    const N = P$.pillars, ring = (n, r, off, fn) => { for (let i = 0; i < n; i++) { const a = (i + off) / n * TAU; fn(Math.sin(a) * r, Math.cos(a) * r, a, i); } }, thing = (x, z, r) => PIT.things.push([c.X + x, c.Z + z, r]), rust = () => ({ tint: pick(TINTS.box, R()), sink: .05 });
+    const N = P$.pillars, ring = (n, r, off, fn) => { for (let i = 0; i < n; i++) { const a = (i + off) / n * TAU; fn(Math.sin(a) * r * PK, Math.cos(a) * r * PK, a, i); } }, thing = (x, z, r) => PIT.things.push([c.X + x, c.Z + z, r]), rust = () => ({ tint: pick(TINTS.box, R()), sink: .05 });
     ring(N, 61, .5, (x, z, a, i) => { put(1, 'pillar', x, z, a, 0, { sy: [1, .62, .85, .5][i % 4] }); thing(x, z, 2.6); });
     ring(4, 86, .285, (x, z, a) => { put(1, 'container', x, z, a, 0, rust()); thing(x, z, 5.4); });   // where the kickers throw you
     ring(4, 76, .64, (x, z, a, i) => { put(1, i % 2 ? 'bus' : 'wreck', x, z, a + .9, 0, { tint: pick(i % 2 ? TINTS.bus : TINTS.rust, R()), sink: .2 }); thing(x, z, i % 2 ? 5.4 : 3); });
@@ -2481,7 +2483,7 @@ const Tracks = {                               // ring buffer of ground-hugging 
     this.mesh.material.uniforms.uTime = uTime; this.mesh.material.uniforms.uDetail = uDetail; this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; scene.add(this.mesh);
   },
   old() {                                      // tracks of earlier fights, there from the start and for good
-    const Q = rng(515), pos = [], inf = [], ix = [], R0 = PIT.R - 8; for (let k = 0; k < 46; k++) { let a = Q() * TAU, r = 14 + Math.sqrt(Q()) * (R0 - 20), x = Math.sin(a) * r, z = Math.cos(a) * r, w = a + Math.PI / 2 + (Q() - .5) * 1.4, bend = (Q() - .5) * .05, run = Q() * 50; const n = 40 + Q() * 60 | 0, dark = .30 + Q() * .45, tw = .95 + Q() * .5, hw = .28 + Q() * .16; let last = null;
+    const Q = rng(515), pos = [], inf = [], ix = [], R0 = PIT.R - 8; for (let k = 0; k < 60; k++) { let a = Q() * TAU, r = 14 + Math.sqrt(Q()) * (R0 - 20), x = Math.sin(a) * r, z = Math.cos(a) * r, w = a + Math.PI / 2 + (Q() - .5) * 1.4, bend = (Q() - .5) * .05, run = Q() * 50; const n = 40 + Q() * 60 | 0, dark = .30 + Q() * .45, tw = .95 + Q() * .5, hw = .28 + Q() * .16; let last = null;
       for (let i = 0; i <= n; i++) { bend += (Q() - .5) * .012; bend = clamp(bend, -.07, .07); if (Math.hypot(x, z) > R0 - 12) bend = (x * Math.cos(w) - z * Math.sin(w) > 0 ? -1 : 1) * .075; w += bend; x += Math.sin(w) * 1.4; z += Math.cos(w) * 1.4; run += 1.4; if (Math.hypot(x, z) > R0) { last = null; continue; } const cs = Math.cos(w), sn = Math.sin(w), row = [], d = dark * Math.min(1, i / 6, (n - i) / 6) * (.7 + .3 * Math.sin(i * .4 + k));
         for (const e of [-1, 1]) for (const f of [1, -1]) { const px = PIT.X + x + cs * (e * tw + f * hw), pz = PIT.Z + z - sn * (e * tw + f * hw); row.push(pos.length / 3); pos.push(px, groundAt(px, pz) + .03, pz); inf.push(f, 1e6, d, run); } if (last) for (const q of [0, 2]) ix.push(last[q], last[q + 1], row[q], row[q], last[q + 1], row[q + 1]); last = row; } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aInfo', new THREE.Float32BufferAttribute(inf, 4)); g.setIndex(ix); const m = new THREE.Mesh(g, this.mesh.material); m.renderOrder = 6; scene.add(m);
@@ -2640,7 +2642,7 @@ const input = { throttle: 0, brake: 0, steer: 0, hand: false, boost: false };
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent), ACTIONS = [
   ['gas', 'Gas', 'KeyW', 'ArrowUp'], ['back', 'Slow down, reverse', 'KeyS', 'ArrowDown'], ['left', 'Steer left', 'KeyA', 'ArrowLeft'], ['right', 'Steer right', 'KeyD', 'ArrowRight'],
   ['brake', 'Brake and slide', 'Space', ''], ['nitro', 'Nitro', 'ShiftLeft', ''], ['rollL', 'Roll or shove left', 'KeyQ', ''], ['rollR', 'Roll or shove right', 'KeyE', ''], ['gun', 'Gun', 'Mouse0', ''], ['shield', 'Use the shield', 'Mouse2', ''],
-  ['view', 'Change the view', 'KeyC', ''], ['reset', 'Put the car upright', 'KeyR', ''], ['map', 'Leaderboard, hold', 'Tab', ''], ['pause', 'Pause', 'KeyP', ''], ['mute', 'Sound on or off', 'KeyM', '']];
+  ['reset', 'Put the car upright', 'KeyR', ''], ['map', 'Leaderboard, hold', 'Tab', ''], ['pause', 'Pause', 'KeyP', ''], ['mute', 'Sound on or off', 'KeyM', '']];
 const BINDS = {}, standard = () => ACTIONS.forEach(([a, , x, y]) => { BINDS[a] = [x, y]; }); standard();
 { const s = load('keys2', null); if (s && typeof s === 'object') for (const a in BINDS) if (Array.isArray(s[a])) BINDS[a] = [0, 1].map(i => typeof s[a][i] === 'string' && /^\w{0,20}$/.test(s[a][i]) ? s[a][i] : ''); }
 const act = a => { const b = BINDS[a]; return !!b[0] && keys.has(b[0]) || !!b[1] && keys.has(b[1]); }, bound = (c, a) => a ? BINDS[a].includes(c) : Object.values(BINDS).some(b => b.includes(c));
@@ -2664,7 +2666,6 @@ function press(c) {                            // things that happen once per pr
   if (!Me.dead) { if (bound(c, 'rollL')) Move.press(1); if (bound(c, 'rollR')) Move.press(-1); if (bound(c, 'shield')) Battle.use(Me, 1); }
   if (bound(c, 'map')) { Hud.t = 0; if (!Pit.on && !Race.on) BigMap.show(true); }
   if (bound(c, 'reset') && !Me.dead) resetTruck();
-  if (bound(c, 'view')) { cam.view = (cam.view + 1) % CONFIG.camera.views.length; toast(CONFIG.camera.views[cam.view].name); store(Pit.on ? 'cameraArena' : 'camera', cam.view); }
   if (cmd.gas && (bound(c, 'back') || bound(c, 'brake'))) { cmd.gas = false; for (const g of BINDS.gas) keys.delete(g); }
 }
 addEventListener('keydown', e => {
@@ -2765,7 +2766,7 @@ const Menu = {                                 // settings and help open over th
   pick(id, list, now, set) { const e = $(id); while (e.children.length < list.length) e.append(document.createElement('button')); list.forEach(([label, v], i) => { const b = e.children[i]; b.textContent = label; b.setAttribute('aria-pressed', v === now); b.onclick = () => { set(v); this.draw(); b.blur(); }; }); },
   draw() {
     if (!this.ready) return; this.pick('oQual', [['Low', 'Low'], ['Medium', 'Medium'], ['High', 'High']], quality, setQuality); this.pick('oFps', [['30', 30], ['60', 60], ['Unlimited', 0]], fps, v => { fps = v; store('fps', v); perf.n = perf.sum = 0; });
-    this.pick('oMute', [['On', false], ['Off', true]], !!Sound.muted, v => Sound.mute(v)); this.pick('oHelp', [['On', 1], ['Off', 0]], CONFIG.steering.help ? 1 : 0, v => { CONFIG.steering.help = v; store('help', v); }); this.pick('oFull', [['On', 1], ['Off', 0]], Full.on ? 1 : 0, v => Full.set(v)); this.pick('oCam', [['On', 1], ['Off', 0]], cam.mouse ? 1 : 0, v => { cam.mouse = v; store('mousecam', v); }); $('oVol').value = Math.round(CONFIG.volume * 100);
+    this.pick('oMute', [['On', false], ['Off', true]], !!Sound.muted, v => Sound.mute(v)); this.pick('oHelp', [['On', 1], ['Off', 0]], CONFIG.steering.help ? 1 : 0, v => { CONFIG.steering.help = v; store('help', v); }); this.pick('oFull', [['On', 1], ['Off', 0]], Full.on ? 1 : 0, v => Full.set(v)); this.pick('oView', CONFIG.camera.views.map((v, i) => [v.name, i]), clamp(load('cameraArena', 1) | 0, 0, CONFIG.camera.views.length - 1), v => { store('cameraArena', v); store('camera', v); cam.view = v; }); this.pick('oCam', [['On', 1], ['Off', 0]], cam.mouse ? 1 : 0, v => { cam.mouse = v; store('mousecam', v); }); $('oVol').value = Math.round(CONFIG.volume * 100);
   },
   step(d) { const i = VEH_NAMES.indexOf(Net.kind); Net.setKind(VEH_NAMES[(i + d + VEH_NAMES.length) % VEH_NAMES.length]); for (const b of document.querySelectorAll('.garage [aria-checked=true]')) if (b.offsetParent) b.scrollIntoView({ block: 'nearest', inline: 'center' }); this.tick(1); },
   tick(n) { Sound.blip(n ? 'square' : 'triangle', n ? 190 : 420, n ? 80 : 400, n ? .07 : .03, n ? .09 : .035); },
@@ -2797,7 +2798,7 @@ const Controls = {                             // change the keys
   save(s) { store('keys2', BINDS); keys.clear(); this.note(s); this.draw(); },
   draw() {
     for (const [a] of ACTIONS) for (let i = 0; i < 2; i++) { const b = document.querySelector(`[data-key=${a}${i}]`); if (b) { b.textContent = keyName(BINDS[a][i]) || '\u2013'; b.classList.toggle('none', !BINDS[a][i]); } }
-    const k = (...A) => A.map(a => BINDS[a].find(Boolean)).filter(Boolean).map(c => `<kbd>${keyName(c).replace(/[&<]/g, '')}</kbd>`).join('') || '<kbd>none</kbd>'; $('helpKeys').innerHTML = [[k('gas', 'left', 'back', 'right'), 'Drive'], [k('gun'), 'Gun. Every vehicle has its own, the mouse aims'], [k('shield'), 'Shield, when you carry one'], [k('nitro'), 'Nitro, hold. It fills by itself'], [k('rollL', 'rollR'), 'Roll to the side. War Rig, Bus and Brute shove instead. Both shake off canisters'], [k('brake'), 'Brake. With the wheel turned: slide. In the air: flip or roll'], [k('reset', 'view'), 'Put the car upright, change the view'], [k('map'), 'Leaderboard, hold it'], [k('pause', 'mute'), 'Pause, sound on or off']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+    const k = (...A) => A.map(a => BINDS[a].find(Boolean)).filter(Boolean).map(c => `<kbd>${keyName(c).replace(/[&<]/g, '')}</kbd>`).join('') || '<kbd>none</kbd>'; $('helpKeys').innerHTML = [[k('gas', 'left', 'back', 'right'), 'Drive'], [k('gun'), 'Gun. Every vehicle has its own, the mouse aims'], [k('shield'), 'Shield, when you carry one'], [k('nitro'), 'Nitro, hold. It fills by itself'], [k('rollL', 'rollR'), 'Roll to the side. War Rig, Bus and Brute shove instead. Both shake off canisters'], [k('brake'), 'Brake. With the wheel turned: slide. In the air: flip or roll'], [k('reset'), 'Put the car upright'], [k('map'), 'Leaderboard, hold it'], [k('pause', 'mute'), 'Pause, sound on or off']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
     const n = c => keyName(BINDS[c].find(Boolean)); setText($('nitro').lastChild, n('nitro') ? `Nitro (${n('nitro')})` : 'Nitro'); const G = $('guns').children; G[0].title = `Gun, ${n('gun')}`;
   },
 };
@@ -2905,7 +2906,7 @@ function drawGarage() {
    and sends its state. Other trucks are drawn slightly in the past, blended between updates.
    Everything received comes from another person's browser, so it is checked before use.
    Changing the terrain or message layout? Raise PROTOCOL so old and new versions don't mix.  */
-const PROTOCOL = 21, APP_ID = 'dune-and-tide-q7m2x9';
+const PROTOCOL = 22, APP_ID = 'dune-and-tide-q7m2x9';
 const num = (v, a, b) => typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : null;
 const cleanName = s => String(s ?? '').replace(/[^\p{L}\p{N}\p{Emoji_Presentation} _.'-]/gu, '').trim().slice(0, 14);
 const utf = new TextEncoder(), unutf = new TextDecoder(), hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join('');
@@ -3357,7 +3358,7 @@ const SPOTS = [];
   for (const c of SITES) for (let i = 0; i < 13; i++) { const a = i * 2.4 + c.yaw, r = 34 + i * 8.6, x = Math.sin(a) * r, z = Math.cos(a) * r; for (let k = 0; k < 6; k++) { const [px, pz] = fromCamp(c, x + k * 5, z); if (!OBST.some(o => Math.hypot(o[0] - px, o[1] - pz) < o[2]) && !RAMPS.some(q => Math.hypot(q.x - px, q.z - pz) < q.R + 3)) { put(px, pz); break; } } }   // more of them in the battlegrounds
 }
 // the colosseum has its own: a shield on top of the hill, four things near the hill and four near the wall
-for (const [n, r, off, first] of [[1, 0, 0, 1], [4, 34, .5, 1], [4, 98, 0, 0]]) for (let i = 0; i < n; i++) { const a = (i + off) / n * TAU, x = PIT.X + Math.sin(a) * r, z = PIT.Z + Math.cos(a) * r; SPOTS.push({ x, z, y: groundAt(x, z), n: 0, down: 0, pit: true, col: first + i, row: 0 }); }
+for (const [n, r, off, first] of [[1, 0, 0, 1], [4, 34 * PK, .5, 1], [4, 98 * PK, 0, 0]]) for (let i = 0; i < n; i++) { const a = (i + off) / n * TAU, x = PIT.X + Math.sin(a) * r, z = PIT.Z + Math.cos(a) * r; SPOTS.push({ x, z, y: groundAt(x, z), n: 0, down: 0, pit: true, col: first + i, row: 0 }); }
 const LANES = [SHIELD, FIX, SHIELD, FIX, SHIELD], LIE = [FIX, SHIELD], lying = i => { const s = SPOTS[i]; return s.pit ? [FIX, SHIELD][(s.col + s.n) % 2] : s.lap ? LANES[(s.col + s.row * 2 + s.n) % 5] : LIE[Math.floor(hash(i * 7 + 3, s.n * 13 + 5) * LIE.length * .9999)]; };
 const Pick = {                                 // what lies on the ground: a toolbox or a shield on a round plate, with its picture above it
   pool: [], t: 0, down: [],
@@ -3445,11 +3446,11 @@ const Pit = {                                  // Arena: the colosseum, its rule
   goal(b) {                                    // computer drivers: hurt = find a toolbox, else charge someone, then collect and circle, then charge again. Around whatever stands in the way
     const T = b.T, m = b.mind, t = now(), d = (x, z) => Math.hypot(x - T.x, z - T.z), inside = (x, z) => Math.hypot(x - PIT.X, z - PIT.Z) < PIT.R - 6; m.cap = 99; let g = null;
     const find = (ok, far) => { let q = null, qd = far; SPOTS.forEach((s, i) => { if (!s.pit || s.down > t) return; const e = d(s.x, s.z); if (e < qd && e > 5 && ok(lying(i))) { qd = e; q = s; } }); return q && [q.x, q.z]; };
-    if (b.hp < b.max * .45) g = find(k => k === FIX, 140);
+    if (b.hp < b.max * .45) g = find(k => k === FIX, 140 * PK);
     if (!g) { const foes = Battle.fighters().filter(F => F !== b && !F.dead && !F.paused && !on(F, 'safe')).map(F => [d(F.T.x, F.T.z) * (F.id === m.last ? 1.4 : 1) * (F.id === M.h ? .75 : 1) * (.8 + hash(b.bot * 31 + F.id.length, Math.floor(t / 9) + F.id.charCodeAt(F.id.length - 1)) * .7), F]).sort((p, q) => p[0] - q[0])[0];
       if (foes && t > (m.rest || 0)) { m.charge ||= t + 5 + Math.random() * 2; if (t < m.charge) { const O = foes[1].T, e = d(O.x, O.z), l = Math.min(1.1, e / 36); if (e < 45 && e > 9) m.push = t + .4; g = [O.x + O.vx * l, O.z + O.vz * l]; if (!inside(...g)) g = [O.x, O.z]; } else { m.last = foes[1].id; m.charge = 0; m.rest = t + 3 + Math.random() * 4; m.roam = null; } } }
-    if (!g) g = find(k => k === SHIELD ? b.slots.includes(0) : b.hp < b.max * .85, 70);
-    if (!g) { if (!m.roam || t > m.roamTo || d(...m.roam) < 14) { const a = Math.atan2(T.x - PIT.X, T.z - PIT.Z) + (b.bot % 2 ? 1 : -1) * (.6 + Math.random() * .8), r = 30 + Math.random() * 68; m.roam = [PIT.X + Math.sin(a) * r, PIT.Z + Math.cos(a) * r]; m.roamTo = t + 5; } g = m.roam; }
+    if (!g) g = find(k => k === SHIELD ? b.slots.includes(0) : b.hp < b.max * .85, 70 * PK);
+    if (!g) { if (!m.roam || t > m.roamTo || d(...m.roam) < 14) { const a = Math.atan2(T.x - PIT.X, T.z - PIT.Z) + (b.bot % 2 ? 1 : -1) * (.6 + Math.random() * .8), r = (30 + Math.random() * 68) * PK; m.roam = [PIT.X + Math.sin(a) * r, PIT.Z + Math.cos(a) * r]; m.roamTo = t + 5; } g = m.roam; }
     const gx = g[0] - T.x, gz = g[1] - T.z, far = Math.hypot(gx, gz) || 1, ux = gx / far, uz = gz / far, reach = Math.min(far, 12 + T.speed * .9); let near = reach, turn = 0; for (const o of PIT.things) { const x = o[0] - T.x, z = o[1] - T.z, a = x * ux + z * uz, s = x * uz - z * ux, w = o[2] + b.V.rad + 1.2; if (a > 0 && a < near + o[2] && Math.abs(s) < w) { near = a; turn = (s > 0 ? -1 : 1) * (w + 1.5 - Math.abs(s)); } }
     if (turn) { const a = Math.max(near, 6); return [T.x + ux * a + uz * turn, T.z + uz * a - ux * turn]; } return g;
   },
