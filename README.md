@@ -1,4 +1,4 @@
-# Dune & Tide
+# Rust in Pieces
 
 A car battle on a breakable 4 km desert island, for one player or several together, in the browser. Three modes:
 
