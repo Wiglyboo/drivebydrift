@@ -27,6 +27,7 @@ Whoever arrives during a match can watch, and joins at the next zone or the next
 
 ## Older versions
 
+- [Before visuals upgrade](https://wiglyboo.github.io/drivebydrift/archive/before-visuals-upgrade/): Rust in Pieces with the comic look, before the realistic visuals. To go back to it, copy `archive/before-visuals-upgrade/index.html` over `index.html`.
 - [New track](https://wiglyboo.github.io/drivebydrift/archive/new-track/): the first 4 km track, seen from the drone, before the new steering and camera. To go back to it, copy `archive/new-track/index.html` over `index.html`.
 - [Big map](https://wiglyboo.github.io/drivebydrift/archive/big-map/): the first 4 km version, before the new look and the efficiency work. To go back to it, copy `archive/big-map/index.html` over `index.html`.
 - [First guns](https://wiglyboo.github.io/drivebydrift/archive/first-guns/): the same gun on every vehicle, and a camera that ignores the mouse. To go back to it, copy `archive/first-guns/index.html` over `index.html`.
