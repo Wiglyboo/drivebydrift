@@ -100,10 +100,10 @@
 
   /* Names over cars */
   #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
-  #labels div { position: absolute; left: 0; top: 0; display: grid; grid-template-columns: auto auto; justify-content: center; justify-items: center; align-items: center; gap: 3px 6px; padding: 2px 9px 4px; font-size: 17px; line-height: 1.15; background: var(--plate); white-space: nowrap; will-change: transform; } #labels i { width: 9px; height: 9px; flex: none; transform: none; }
-  #labels u { grid-column: 1 / 3; width: 100%; min-width: 92px; height: 6px; background: rgba(0,0,0,.5); overflow: hidden; text-decoration: none; } #labels u s { display: block; height: 100%; background: var(--moss); transform-origin: left; }
+  #labels div { position: absolute; left: 0; top: 0; display: grid; grid-template-columns: auto auto; justify-content: center; justify-items: center; align-items: center; gap: 2px 4px; padding: 1px 6px 3px; font-size: 12px; line-height: 1.15; background: var(--plate); white-space: nowrap; will-change: transform; } #labels i { width: 6px; height: 6px; flex: none; transform: none; }
+  #labels u { grid-column: 1 / 3; width: 100%; min-width: 64px; height: 4px; background: rgba(0,0,0,.5); overflow: hidden; text-decoration: none; } #labels u s { display: block; height: 100%; background: var(--moss); transform-origin: left; }
   #labels em { display: none; } #labels q { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); quotes: none; background: var(--bone); color: var(--soot); padding: 5px 13px; font-size: 19px; animation: talk .18s ease-out; } @keyframes talk { from { opacity: 0; } }
-  #labels .mine { background: none; } #labels .mine > :not(q) { display: none; } #labels .edge u, #labels .edge q { display: none; } #labels .edge { display: flex; padding: 4px 11px; font-size: 18px; } #labels .edge i { width: 13px; height: 17px; clip-path: polygon(50% 0, 100% 100%, 50% 74%, 0 100%); } #labels #goal { z-index: 1; font-size: 22px; padding: 5px 14px; color: #fff; } #goal i { background: #fff; }
+  #labels .mine { background: none; } #labels .mine > :not(q) { display: none; } #labels .edge u, #labels .edge q { display: none; } #labels .edge { display: flex; padding: 3px 8px; font-size: 12.6px; } #labels .edge i { width: 9px; height: 12px; clip-path: polygon(50% 0, 100% 100%, 50% 74%, 0 100%); } #labels #goal { z-index: 1; font-size: 22px; padding: 5px 14px; color: #fff; } #goal i { background: #fff; }
   #labels .wanted { background: var(--hazard); color: var(--soot); }
 
   /* The island map */
@@ -2669,7 +2669,7 @@ const Net = {
       const w = innerWidth, h = innerHeight; tmpP.set(T.x, T.y + (p.me || p.shownTo > uTime.value ? 7 : 3.1), T.z); tmpS.copy(tmpP).applyMatrix4(camera.matrixWorldInverse); const behind = tmpS.z > -1; tmpP.project(camera);
       let sx = tmpP.x, sy = tmpP.y; if (behind) { sx = -sx * 5; sy = -Math.abs(sy) * 5 - 2; } const mx = 1 - Math.min(620 / w, .55), my = 1 - Math.min(230 / h, .5), m = Math.max(Math.abs(sx) / mx, Math.abs(sy) / my), edge = !p.me && (behind || Math.abs(sx) > .97 || sy > .84 || sy < -.95 || d > scene.fog.far * .8), shot = !p.me && p.lostAt > uTime.value - 2.5, hush = edge && p.bot >= 0 && p.id !== M.h && !shot, k = edge && m > 1 ? 1 / m : 1; sx *= k; sy *= k; const way = Math.atan2(sx * w, sy * h); if (shot && edge && sy < -.4 && Math.abs(sx) < .45) sx = sx < 0 ? -.45 : .45;   // not over your own health bar
       const [arrow, text] = p.label.children; p.label.classList.toggle('edge', edge); p.label.style.opacity = hush ? 0 : 1; p.label.classList.toggle('wanted', p.id === M.h); p.label.classList.toggle('shot', shot && edge); if (!p.me) setText(text, p.name + (p.id === M.h ? ` +${Battle.bounty()}` : '') + (shot && p.lost && p.lostAt > uTime.value - 1.2 ? `  -${Math.max(1, Math.round(p.lost))}` : '') + (shot && edge ? `  ${Math.ceil(p.hp)} left` : '') + (on(p, 'burn') ? '  on fire' : '') + (p.paused ? ' (paused)' : edge ? '  ' + fmtD(d) : '')); arrow.style.transform = edge ? `rotate(${way.toFixed(2)}rad)` : '';
-      p.label.style.transform = `translate(${((sx + 1) / 2 * w).toFixed(1)}px, ${((1 - sy) / 2 * h).toFixed(1)}px) translate(-50%, ${edge ? -50 : -100}%)`;
+      p.label.style.transform = `translate(${((sx + 1) / 2 * w).toFixed(1)}px, ${(edge || p.me || p.shownTo > uTime.value ? (1 - sy) / 2 * h : Math.min(Guns.roof(p) - 4, h)).toFixed(1)}px) translate(-50%, ${edge ? -50 : -100}%)`;
     }
   },
 
@@ -3480,8 +3480,12 @@ const Guns = {
   aimMe() {
     const T = truck, touch = document.body.classList.contains('touch') && !this.seen, foes = Battle.fighters().filter(O => O !== Me && !O.dead && !O.paused && !on(O, 'invis') && !on(O, 'safe')); let O = null, bd = 1e9;
     if (touch || !this.seen) { for (const F of foes) { const d = Math.hypot(F.T.x - T.x, F.T.z - T.z); if (touch && d < 85 && d < bd) { bd = d; O = F; } } this.lockOn = O; const [x, z] = O ? [O.T.x, O.T.z] : [T.x + Math.sin(T.yaw) * 60, T.z + Math.cos(T.yaw) * 60]; this.point(Me, x, z); return; }
-    const w = innerWidth, h = innerHeight, [mx, my] = this.mouse, V = this.V; for (const F of foes) { V.set(F.T.x, F.T.y + 1, F.T.z).project(camera); if (V.z > 1) continue; const d = Math.hypot((V.x + 1) / 2 * w - mx, (1 - V.y) / 2 * h - my); if (d < (cam.view ? 46 : 80) && d < bd) { bd = d; O = F; } } this.lockOn = O; if (O) { this.point(Me, O.T.x, O.T.z); return; }
+    const w = innerWidth, h = innerHeight, [mx, my] = this.mouse, V = this.V; for (const F of foes) { V.set(F.T.x, F.T.y + 1, F.T.z).project(camera); if (V.z > 1) continue; const d = Math.hypot((V.x + 1) / 2 * w - mx, (1 - V.y) / 2 * h - my); if (d < (cam.view ? 46 : 80) && d < bd && my >= this.roof(F)) { bd = d; O = F; } } this.lockOn = O; if (O) { this.point(Me, O.T.x, O.T.z); return; }
     V.set(mx / w * 2 - 1, 1 - my / h * 2, .5).unproject(camera).sub(camera.position).normalize(); const c = camera.position; let s = 200; if (V.y < -.015) { let y = T.y; for (let i = 0; i < 7; i++) { s = clamp((y - c.y) / V.y, 1, 320); y = groundAt(c.x + V.x * s, c.z + V.z * s); } } this.point(Me, c.x + V.x * s, c.z + V.z * s);
+  },
+  roof(F) {                                    // the highest point of a car on the screen, in pixels. Its name sits above this line, the aim help works below it
+    const T = F.T, H = F.V.box, s = Math.sin(T.yaw), c = Math.cos(T.yaw), V = this.V2 ??= new V3(), t = H.tall ??= Math.max(H.top, H.ty + Math.max(...H.gun.map(q => q[4]))); let y = 1e9;
+    for (let i = 0; i < 8; i++) { const l = i & 1 ? H.rect[2] : -H.rect[2], f = H.rect[i >> 1 & 1], u = i & 4 ? t : .2; V.set(T.x + s * f + c * l, T.y + u, T.z + c * f - s * l).applyMatrix4(camera.matrixWorldInverse); if (V.z > -.5) continue; V.applyMatrix4(camera.projectionMatrix); y = Math.min(y, (1 - V.y) / 2 * innerHeight); } return y;
   },
   lead(F, O) { const g = F.V.gun, d = Math.hypot(O.T.x - F.T.x, O.T.z - F.T.z), t = g.kind === 'lob' ? .7 + d / 75 : d / g.speed; return [O.T.x + O.T.vx * t, O.T.z + O.T.vz * t]; },   // where to aim at a moving car
   auto(g) { return g.rate >= 6; },             // guns that keep firing are only announced as "firing", the slow ones send every shot
