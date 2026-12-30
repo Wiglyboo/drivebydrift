@@ -10,7 +10,7 @@ In a Zone battle the driver with the most wrecks carries a bounty. One gun per v
 
 A wrecked car comes back at the same place, as a ghost for 3 seconds: it drives, but cannot shoot or be shot.
 
-Standard keys: W A S D drive, Space brakes, Shift is nitro, which refills by itself, the mouse aims, left click fires the vehicle's gun, right click uses the shield you picked up, Q and E roll to the side (the War Rig, the Bus and the Brute shove with the shoulder instead), Cmd or F looks back. Everything can be changed under Settings. C switches between the race view, the drone view and the top-down view. Made for laptops and desktops.
+Standard keys: W A S D drive, Space brakes, Shift is nitro, which refills by itself, the mouse aims, left click fires the vehicle's gun, right click uses the shield you picked up, Q and E roll to the side (the War Rig, the Bus and the Brute shove with the shoulder instead). Everything can be changed under Settings. C switches between the race view, the drone view and the top-down view. Made for laptops and desktops.
 
 Three ways to play:
 

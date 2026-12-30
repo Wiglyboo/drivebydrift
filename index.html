@@ -366,8 +366,8 @@ const CONFIG = {
       beat: "Watch for the rocket: it is slow. Dodge sideways, then attack while it reloads",
       gun: { name: "Rocket launcher", text: "One big rocket with a wide blast. Slow to aim and reload", kind: "shell", damage: 36.3, count: 1, burst: 1, rate: 0.5, spread: 0.004, speed: 80, range: 120, radius: 8, shots: 4, cool: 4, swing: 1.6, kick: 5, push: 14, size: 0.3, color: "#a3281c", sound: ["launch", 1, 0.6], look: "rocket" } },
     Brute: { type: 'Truck', note: "Brawler", top: 118, boost: 158, weight: 4.2, hp: 425, ram: 1.25, grip: 1.05, turn: 0.98, quick: 0.9, stop: 0.9, air: 0.95, wb: 1.60, tw: 1.18, wr: 0.88, tyre: 0.72, hull: [1.4, -1.4], rad: 1.4, pitch: 0.78, view: 1.12, crush: 0.45, move: 'shove', roll: 1.7,
-      beat: "A canister on you? Roll or shove with Q or E. On the ground? Drive on",
-      gun: { name: "Canister toss", text: "A canister that sticks where it lands and bursts 2 seconds later. A roll or shove shakes it off", kind: "can", damage: 117, count: 1, burst: 1, rate: 0.8, spread: 0.02, speed: 38, range: 55, radius: 7, fuse: 2, shots: 4, cool: 3.5, swing: 4.5, kick: 1, push: 8, size: 0.42, color: "#c8321f", sound: ["launch", 0.6, 0.8] } },
+      beat: "A canister on you? Roll or shove with Q or E within a second. On the ground? Drive on",
+      gun: { name: "Canister toss", text: "A canister that sticks. It bursts after 1 second on a car, 2 seconds on the ground. A roll or shove shakes it off", kind: "can", damage: 117, count: 1, burst: 1, rate: 0.8, spread: 0.02, speed: 38, range: 55, radius: 7, fuse: 2, fuseCar: 1, shots: 4, cool: 3.5, swing: 4.5, kick: 1, push: 8, size: 0.42, color: "#c8321f", sound: ["launch", 0.6, 0.8] } },
     Interceptor: { type: 'Car', note: "Hunter", top: 168, boost: 222, weight: 1.6, hp: 385, ram: 0.85, grip: 0.9, turn: 1.06, quick: 1.1, stop: 1.0, air: 1.05, wb: 1.45, tw: 0.90, wr: 0.44, tyre: 0.38, hull: [1.3, -1.3], rad: 1.02, pitch: 0.9, view: 0.95, move: 'roll', roll: 1.1,
       beat: "Get close and block it. It slides in tight turns",
       gun: { name: "Twin autocannon", text: "Two barrels in turn, fast and accurate. Made for chasing", kind: "bullet", damage: 3.35, count: 1, burst: 1, rate: 8, spread: 0.01, speed: 240, range: 100, radius: 0, shots: 40, cool: 2, swing: 9, kick: 0, push: 0.2, size: 0.14, color: "#ffe08a", twin: 0.26, sound: ["shot", 0.55, 0.8] } },
@@ -432,7 +432,7 @@ const CONFIG = {
   },
   // One gun per vehicle, in the table above. damage per hit, count = pieces per shot, burst = shots per press, rate = presses per second, shots = presses until it overheats,
   // cool = seconds until it works again, swing = how fast the turret turns (rad/s), kick = recoil, push = shove on the car it hits, radius = size of the blast,
-  // fuse = seconds until a canister bursts, burn, burnFor = damage per second and seconds on fire, pool, poolFor = size and seconds of burning oil on the ground
+  // fuse, fuseCar = seconds until a canister bursts on the ground and on a car, burn, burnFor = damage per second and seconds on fire, pool, poolFor = size and seconds of burning oil on the ground
   guns: {
     botDamage: 1,           // share of the damage computer drivers do with guns
   },
@@ -2155,14 +2155,14 @@ function updateCamera(dt, t) {
   // the pointer turns and shifts the view. Only its place on the screen counts, so a still mouse gives a still camera
   const free = game.mode === 'play' && Guns.live && cam.mouse && !BigMap.open && (!Me.dead || Battle.watching), mx = free ? clamp(Guns.mouse[0] / innerWidth * 2 - 1, -1, 1) : 0, my = free ? clamp(1 - Guns.mouse[1] / innerHeight * 2, -1, 1) : 0, soft = damp(C.mouseLag, dt), curve = v => Math.sign(v) * Math.max(0, Math.abs(v) - .06) ** 1.35 * 1.09;
   cam.turn += (-curve(mx) * (v.turn ?? (was_ ? was_.turn : C.mouseTurn)) * Math.PI / 180 - cam.turn) * soft; cam.px += (curve(mx) * (v.shift ?? (was_ ? was_.shift : C.mouseShift)) - cam.px) * soft; cam.py += (curve(my) * (v.shift ?? (was_ ? was_.shift : C.mouseShift)) - cam.py) * soft;
-  const rear = input.look && game.mode === 'play' && !Me.dead ? Math.PI : 0, s = Math.sin(cam.yaw + cam.turn + rear), c = Math.cos(cam.yaw + cam.turn + rear), sx = s * cam.py - c * cam.px, sz = c * cam.py + s * cam.px, narrow = camera.aspect < 1 ? 1.25 : 1, zoom = C.zoom * narrow * car.view;
+  const s = Math.sin(cam.yaw + cam.turn), c = Math.cos(cam.yaw + cam.turn), sx = s * cam.py - c * cam.px, sz = c * cam.py + s * cam.px, narrow = camera.aspect < 1 ? 1.25 : 1, zoom = C.zoom * narrow * car.view;
   const k = cam.init ? damp(C.moveLag, dt) : 1;
   cam.look.x += (T.x - cam.look.x) * k; cam.look.y += (T.y - cam.look.y) * (cam.init ? damp(5, dt) : 1); cam.look.z += (T.z - cam.look.z) * k; cam.init = true;
   // when a building is in the way, rise toward a top-down view until the truck is visible again
   let block = 0; const bx = cam.look.x - s * cam.back * zoom, bz = cam.look.z - c * cam.back * zoom, H = cam.height * zoom, gx = Math.floor(T.x / CHUNK), gz = Math.floor(T.z / CHUNK);
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const q = loaded.get(ckey(gx + i, gz + j)); if (q) for (const o of q.solids) if (o.top - o.y > 4 && o.hx) for (let u = .12; u < 1.1; u += .14) if (o.top > cam.look.y + H * u && touching(o, lerp(T.x, bx, u), lerp(T.z, bz, u), 1.2)) { block = Math.max(block, 1); break; } }
   block *= v.rise ?? 1; cam.lift += (block - cam.lift) * damp(block ? 5 : 1.6, dt);
-  const back = cam.back * zoom * (1 - cam.lift * .82) + (rear ? T.speed * .2 : 0), high = lerp(H, Math.max(H, 34 * zoom), cam.lift);
+  const back = cam.back * zoom * (1 - cam.lift * .82), high = lerp(H, Math.max(H, 34 * zoom), cam.lift);
   cam.pos.set(cam.look.x - s * back + sx, cam.look.y + high, cam.look.z - c * back + sz);
   cam.pos.y = Math.max(cam.pos.y, groundAt(cam.pos.x, cam.pos.z) + 2.4, 1.8);
   const close = Pit.view(cam.pos); cam.shake *= Math.exp(-6 * dt);
@@ -2198,7 +2198,7 @@ const input = { throttle: 0, brake: 0, steer: 0, hand: false, boost: false };
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent), ACTIONS = [
   ['gas', 'Gas', 'KeyW', 'ArrowUp'], ['back', 'Slow down, reverse', 'KeyS', 'ArrowDown'], ['left', 'Steer left', 'KeyA', 'ArrowLeft'], ['right', 'Steer right', 'KeyD', 'ArrowRight'],
   ['brake', 'Brake and slide', 'Space', ''], ['nitro', 'Nitro', 'ShiftLeft', ''], ['rollL', 'Roll or shove left', 'KeyQ', ''], ['rollR', 'Roll or shove right', 'KeyE', ''], ['gun', 'Gun', 'Mouse0', ''], ['shield', 'Use the shield', 'Mouse2', ''],
-  ['look', 'Look back', ...(MAC ? ['MetaLeft', 'KeyF'] : ['KeyF', ''])], ['view', 'Change the view', 'KeyC', ''], ['reset', 'Put the car upright', 'KeyR', ''], ['map', 'Map, in Zone battle', 'Tab', ''], ['pause', 'Pause', 'KeyP', ''], ['mute', 'Sound on or off', 'KeyM', '']];
+  ['view', 'Change the view', 'KeyC', ''], ['reset', 'Put the car upright', 'KeyR', ''], ['map', 'Map, in Zone battle', 'Tab', ''], ['pause', 'Pause', 'KeyP', ''], ['mute', 'Sound on or off', 'KeyM', '']];
 const BINDS = {}, standard = () => ACTIONS.forEach(([a, , x, y]) => { BINDS[a] = [x, y]; }); standard();
 { const s = load('keys2', null); if (s && typeof s === 'object') for (const a in BINDS) if (Array.isArray(s[a])) BINDS[a] = [0, 1].map(i => typeof s[a][i] === 'string' && /^\w{0,20}$/.test(s[a][i]) ? s[a][i] : ''); }
 const act = a => { const b = BINDS[a]; return !!b[0] && keys.has(b[0]) || !!b[1] && keys.has(b[1]); }, bound = (c, a) => a ? BINDS[a].includes(c) : Object.values(BINDS).some(b => b.includes(c));
@@ -2211,7 +2211,7 @@ function readInput() {
   const h = n => held.has(n); if (cmd.keys.size) for (const [c, t] of cmd.keys) if (performance.now() - t > 700) { cmd.keys.delete(c); keys.delete(c); }
   input.throttle = act('gas') || h('tGas') ? 1 : 0; input.brake = act('back') || h('tBrake') ? 1 : 0;
   input.steer = (act('left') || h('tL') ? 1 : 0) - (act('right') || h('tR') ? 1 : 0);
-  input.hand = act('brake') || h('tDrift'); input.boost = Nitro.frame(act('nitro') || h('tBoost')); input.look = act('look');
+  input.hand = act('brake') || h('tDrift'); input.boost = Nitro.frame(act('nitro') || h('tBoost'));
   Help.update();
   if (input.boost && truck.boost > 0 && !input.hand || on(Me, 'super')) input.throttle = 1;
 }
@@ -2355,7 +2355,7 @@ const Controls = {                             // change the keys
   save(s) { store('keys2', BINDS); keys.clear(); this.note(s); this.draw(); },
   draw() {
     for (const [a] of ACTIONS) for (let i = 0; i < 2; i++) { const b = document.querySelector(`[data-key=${a}${i}]`); if (b) { b.textContent = keyName(BINDS[a][i]) || '\u2013'; b.classList.toggle('none', !BINDS[a][i]); } }
-    const k = (...A) => A.map(a => BINDS[a].find(Boolean)).filter(Boolean).map(c => `<kbd>${keyName(c).replace(/[&<]/g, '')}</kbd>`).join('') || '<kbd>none</kbd>'; $('helpKeys').innerHTML = [[k('gas', 'left', 'back', 'right'), 'Drive'], [k('gun'), 'Gun. Every vehicle has its own, the mouse aims'], [k('shield'), 'Shield, when you carry one'], [k('nitro'), 'Nitro, hold. It fills by itself'], [k('rollL', 'rollR'), 'Roll to the side. War Rig, Bus and Brute shove instead. Both shake off canisters'], [k('brake'), 'Brake. With the wheel turned: slide. In the air: flip or roll'], [k('look'), 'Look back, and shoot backwards'], [k('reset', 'view'), 'Put the car upright, change the view'], [k('map', 'pause'), 'Map in Zone battle, pause']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+    const k = (...A) => A.map(a => BINDS[a].find(Boolean)).filter(Boolean).map(c => `<kbd>${keyName(c).replace(/[&<]/g, '')}</kbd>`).join('') || '<kbd>none</kbd>'; $('helpKeys').innerHTML = [[k('gas', 'left', 'back', 'right'), 'Drive'], [k('gun'), 'Gun. Every vehicle has its own, the mouse aims'], [k('shield'), 'Shield, when you carry one'], [k('nitro'), 'Nitro, hold. It fills by itself'], [k('rollL', 'rollR'), 'Roll to the side. War Rig, Bus and Brute shove instead. Both shake off canisters'], [k('brake'), 'Brake. With the wheel turned: slide. In the air: flip or roll'], [k('reset', 'view'), 'Put the car upright, change the view'], [k('map', 'pause'), 'Map in Zone battle, pause']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
     const n = c => keyName(BINDS[c].find(Boolean)); setText($('nitro').lastChild, n('nitro') ? `Nitro (${n('nitro')})` : 'Nitro'); const G = $('guns').children; G[0].title = `Gun, ${n('gun')}`;
   },
 };
@@ -2463,7 +2463,7 @@ function drawGarage() {
    and sends its state. Other trucks are drawn slightly in the past, blended between updates.
    Everything received comes from another person's browser, so it is checked before use.
    Changing the terrain or message layout? Raise PROTOCOL so old and new versions don't mix.  */
-const PROTOCOL = 17, APP_ID = 'dune-and-tide-q7m2x9';
+const PROTOCOL = 18, APP_ID = 'dune-and-tide-q7m2x9';
 const num = (v, a, b) => typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : null;
 const cleanName = s => String(s ?? '').replace(/[^\p{L}\p{N}\p{Emoji_Presentation} _.'-]/gu, '').trim().slice(0, 14);
 const utf = new TextEncoder(), unutf = new TextDecoder(), hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join('');
@@ -3454,7 +3454,7 @@ const Bot = {
     if (has(SHIELD) >= 0 && t - (b.lastAt ?? -9) < 1.2 && b.hp < b.max * .8) return go(SHIELD, 1);   // under fire
   },
   moves(b, dt) {                               // Q and E: shake off a canister if they notice in time, shove whoever is beside a heavy car, now and then dodge something slow and big
-    const m = b.mind, T = b.T, t = now(), side = () => Math.random() < .5 ? 1 : -1; if (on(b, 'safe')) return; const can = Hazard.cans.find(c => c.O === b); if (can && m.can !== can) { m.can = can; m.canAt = Math.random() < .3 + .6 * B$.botSkill ? t + .45 + Math.random() * .9 : 1e9; } if (!Move.ready(b)) return; if (can && t > m.canAt) { Move.go(b, side()); return; }
+    const m = b.mind, T = b.T, t = now(), side = () => Math.random() < .5 ? 1 : -1; if (on(b, 'safe')) return; const can = Hazard.cans.find(c => c.O === b); if (can && m.can !== can) { m.can = can; m.canAt = Math.random() < .3 + .6 * B$.botSkill ? t + .4 + Math.random() * .75 : 1e9; } if (!Move.ready(b)) return; if (can && t > m.canAt) { Move.go(b, side()); return; }
     const sn = Math.sin(T.yaw), cs = Math.cos(T.yaw); if (b.V.move === 'shove') for (const O of Battle.fighters()) { if (O === b || O.dead || on(O, 'safe')) continue; const dx = O.T.x - T.x, dz = O.T.z - T.z, l = dx * cs - dz * sn, f = dx * sn + dz * cs; if (Math.abs(l) < 6 && Math.abs(l) > 1.5 && Math.abs(f) < b.V.hl + .5 && Math.random() < dt * 8 * B$.botSkill) { Move.go(b, Math.sign(l)); return; } }
     for (const q of Guns.shots) { if (q.F === b || q.G.damage < 12 || q.seen?.has(b)) continue; const rx = T.x - q.x, rz = T.z - q.z, vx = Math.sin(q.w) * q.v - T.vx, vz = Math.cos(q.w) * q.v - T.vz, tc = (rx * vx + rz * vz) / (vx * vx + vz * vz || 1); if (tc < .1 || tc > .5) continue; const mx = rx - vx * tc, mz = rz - vz * tc; if (Math.hypot(mx, mz) > b.V.hw + 1.2 + q.G.radius * .4) continue; (q.seen ??= new Set()).add(b); if (Math.random() > B$.botSkill * .6) continue; Move.go(b, Math.sign(mx * cs - mz * sn) || 1); return; }
   },
@@ -3595,7 +3595,7 @@ const Hazard = {
   share(F) { return F.bot >= 0 ? G$.botDamage : 1; },
   // --- canisters: on a car they ride along, on the ground they wait. O: the car it sticks to, a, b, c: the place on the car, or in the world ---
   stick(F, O, a, b, c) {
-    if (this.cans.length > 60) return; const G = F.V.gun, m = new THREE.Mesh(G_CAN, shotMat(G.color)), q = { F, G, O, free: !O, l: a, up: b, f: c, x: O ? O.T.x : a, y: O ? O.T.y : b, z: O ? O.T.z : c, vx: 0, vy: 0, vz: 0, at: now() + G.fuse, beep: 0, m, ring: this.part('hoop'), rx: 1e9, rz: 0 }; q.ring.material = M_EDGE; m.scale.setScalar(G.size); scene.add(m); this.cans.push(q); Sound.play('clank', .5, q.x, q.z, { rate: .8, reach: 200 });
+    if (this.cans.length > 60) return; const G = F.V.gun, m = new THREE.Mesh(G_CAN, shotMat(G.color)), q = { F, G, O, free: !O, l: a, up: b, f: c, x: O ? O.T.x : a, y: O ? O.T.y : b, z: O ? O.T.z : c, vx: 0, vy: 0, vz: 0, at: now() + (O ? G.fuseCar : G.fuse), beep: 0, m, ring: this.part('hoop'), rx: 1e9, rz: 0 }; q.ring.material = M_EDGE; m.scale.setScalar(G.size); scene.add(m); this.cans.push(q); Sound.play('clank', .5, q.x, q.z, { rate: .8, reach: 200 });
   },
   land(q, D, x, y, z) {                        // your canister, or one of a computer driver, has come down
     const r = v => Math.round(v * 100) / 100, e = D ? (() => { const p = inCar(D.T, x, y, z), R = D.V.box.rect; return [clamp(p[0], -R[2], R[2]), clamp(p[1], .6, D.V.box.top + .1), clamp(p[2], R[0], R[1])]; })() : [x, y, z]; Net.cast('c', [q.F.id, D ? D.id : '', ...e.map(r)]); this.stick(q.F, D, ...e);
