@@ -1,6 +1,6 @@
 # Rust in Pieces: research and test versions
 
-Everything made next to the live game, saved on 31 December 2026. The live game is `index.html` on `main` (commit `9a622ef`, tag `before-epic`). Nothing in this folder is used by the live game.
+Everything made next to the live game, saved on 31 December 2026. The live game is `index.html` on `main` (commit `9a622ef`, also kept as the branch `before-epic`). Nothing in this folder is used by the live game.
 
 To try a test page, download it and open it in a browser on a laptop or desktop.
 
