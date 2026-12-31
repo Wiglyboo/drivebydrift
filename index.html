@@ -400,13 +400,13 @@ const CONFIG = {
       gun: { name: "Rocket launcher", text: "One big rocket with a wide blast. Slow to aim and reload", kind: "shell", damage: 36.3, count: 1, burst: 1, rate: 0.5, spread: 0.004, speed: 80, range: 120, radius: 8, shots: 4, cool: 4, swing: 1.6, kick: 5, push: 14, size: 0.3, color: "#a3281c", sound: ["launch", 1, 0.6], look: "rocket" } },
     Brute: { type: 'Truck', note: "Brawler", top: 118, boost: 158, weight: 4.2, hp: 425, ram: 1.25, grip: 1.05, turn: 0.98, quick: 0.9, stop: 0.9, air: 0.95, wb: 1.60, tw: 1.18, wr: 0.88, tyre: 0.72, hull: [1.4, -1.4], rad: 1.4, pitch: 0.78, view: 1.12, crush: 0.45, move: 'shove', roll: 1.7,
       beat: "A canister on you? Roll or shove with Q or E within a second. On the ground? Stay out of the yellow circle, then out of the red one",
-      gun: { name: "Canister toss", text: "A canister that sticks to a car, also to one that drives into its small circle on the ground. The big circle is the blast. A roll or shove shakes it off", kind: "can", damage: 117, count: 1, burst: 1, rate: 0.8, spread: 0.02, speed: 38, range: 55, radius: 7, fuse: 2, fuseCar: 1, grab: 2.4, shots: 4, cool: 3.5, swing: 4.5, kick: 1, push: 8, size: 0.42, color: "#c8321f", sound: ["launch", 0.6, 0.8] } },
+      gun: { name: "Canister toss", text: "A canister that sticks to a car, also to one that drives into its small circle on the ground. The big circle is the blast. A roll or shove shakes it off", kind: "can", damage: 95, count: 1, burst: 1, rate: 0.8, spread: 0.02, speed: 38, range: 55, radius: 7, fuse: 2, fuseCar: 1, grab: 2.4, shots: 4, cool: 3.5, swing: 4.5, kick: 1, push: 8, size: 0.42, color: "#c8321f", sound: ["launch", 0.6, 0.8] } },
     Interceptor: { type: 'Car', note: "Hunter", top: 168, boost: 222, weight: 1.6, hp: 385, ram: 0.85, grip: 0.9, turn: 1.06, quick: 1.1, stop: 1.0, air: 1.05, wb: 1.45, tw: 0.90, wr: 0.44, tyre: 0.38, hull: [1.3, -1.3], rad: 1.02, pitch: 0.9, view: 0.95, move: 'roll', roll: 1.1,
       beat: "Get close and block it. It slides in tight turns",
       gun: { name: "Twin autocannon", text: "Two barrels in turn, fast and accurate. Made for chasing", kind: "bullet", damage: 3.35, count: 1, burst: 1, rate: 8, spread: 0.01, speed: 240, range: 100, radius: 0, shots: 40, cool: 2, swing: 9, kick: 0, push: 0.2, size: 0.14, color: "#ffe08a", twin: 0.26, sound: ["shot", 0.55, 0.8] } },
     Scrapper: { type: 'Car', note: "Armoured bruiser", top: 134, boost: 178, weight: 3.0, hp: 440, ram: 1.55, grip: 1.12, turn: 1.02, quick: 0.95, stop: 1.05, air: 0.95, wb: 1.45, tw: 0.88, wr: 0.44, tyre: 0.32, hull: [1.4, -1.3], rad: 1.08, pitch: 1.1, view: 0.97, move: 'roll', roll: 1.5,
-      beat: "The blades are slow. Stay away from walls, they bounce",
-      gun: { name: "Saw launcher", text: "Rusty saw blades that bounce off walls up to three times", kind: "blade", damage: 14.3, count: 1, burst: 1, rate: 1.8, spread: 0.01, speed: 56, range: 150, radius: 0, bounce: 3, shots: 10, cool: 2.5, swing: 5, kick: 0.5, push: 1.5, size: 0.5, color: "#7a3d1c", sound: ["clank", 0.5, 0.7] } },
+      beat: "Up close all three blades hit you. Keep your distance and stay away from walls, they bounce",
+      gun: { name: "Saw launcher", text: "Three fast saw blades in a fan. They bounce off walls up to three times", kind: "blade", damage: 8.5, count: 3, burst: 1, rate: 1.5, spread: 0.01, fan: 0.07, speed: 90, range: 150, radius: 0, bounce: 3, shots: 10, cool: 2.5, swing: 5, kick: 0.5, push: 1.5, size: 0.5, color: "#7a3d1c", sound: ["clank", 0.5, 0.7] } },
     Rally: { type: 'Car', note: "Precision racer", top: 158, boost: 204, weight: 1.4, hp: 385, ram: 0.8, grip: 1.35, turn: 1.22, quick: 1.2, stop: 1.25, air: 1.10, wb: 1.35, tw: 0.90, wr: 0.47, tyre: 0.32, hull: [1.2, -1.2], rad: 1.04, pitch: 1.25, view: 0.93, move: 'roll', roll: 0.9,
       beat: "Ram it. Its own ram is weak, and it needs exact aim",
       gun: { name: "Burst rifle", text: "Three quick, very accurate shots per burst. Rewards good aim", kind: "bullet", damage: 5.0, count: 1, burst: 3, rate: 1.7, spread: 0.006, speed: 260, range: 105, radius: 0, shots: 8, cool: 2, swing: 10, kick: 0, push: 0.3, size: 0.13, color: "#bfe8ff", sound: ["shot", 0.55, 1.2] } },
@@ -543,7 +543,8 @@ const CONFIG = {
     killPoints: 100,                                     // points for a kill. Damage gives 1 point for each health taken, shields included
     seconds: 240, endSeconds: 15, cars: 8,               // length of a match, final standings, cars on the sand
     mound: 4.2, rim: 2.6,                                // height of the hill in the middle, and of the bank along the wall
-    old: { fastTurn: 1.02, trail: 5.6, turn: 75, shift: 9 },   // the earlier controls, used here only: turn rate at top speed (rad/s), grip, how far the pointer turns (degrees) and slides (metres) the drone view
+    hold: { grip: 1.6, turn: 1.0, even: .5 },            // every vehicle holds the road well here: grip and turning for all, and how far the vehicles are brought together in both (0 = as in the table, 1 = all alike). Speed and acceleration still follow the weight
+    old: { fastTurn: 1.3, trail: 5.6, turn: 75, shift: 9 },   // the earlier controls, used here only: turn rate at top speed (rad/s), grip, how far the pointer turns (degrees) and slides (metres) the drone view
     domes: [11, 9],                                      // radius of the round ramps near the wall and near the hill
     grass: { rings: [[5, 32, 60], [9, 66, 116]], size: [8, 11.5], gap: 8, step: .95, near: 16, shown: 1.6, shade: 17 },   // patches of tall grass: how many between which distances from the middle, half length, room between them, metres between tufts; a car in it is seen from this close, or this many seconds after a shot or a hit
     pillars: 8, lateSeconds: 20,                         // broken columns to hide behind; nobody can join in the last seconds
@@ -2210,6 +2211,8 @@ const Nitro = {
   step(h) { if (this.left <= 0) return; const N = CONFIG.boost, k = Math.min(h, this.left) / N.pushSeconds * N.push; this.left -= h; if (!truck.grounded) return; truck.vx += Math.sin(truck.yaw) * k; truck.vz += Math.cos(truck.yaw) * k; },   // spread over a moment, so it feels like a push and not a jump
 };
 
+// road holding, steering and quickness of a vehicle: in the arena all are good at it, elsewhere as in the table
+const HOLD = { of: (v, mid, k) => Pit.on ? lerp(v, mid, P$.hold.even) * k : v, grip(V) { return this.of(V.grip, 1.1, P$.hold.grip); }, turn(V) { return this.of(V.turn, 1.1, P$.hold.turn); }, quick(V) { return this.of(V.quick, 1.1, 1); } };
 function stepTruck(h, input) {
   const T = truck, C = DRIVE, S = CONFIG.steering, D = CONFIG.drift, A = CONFIG.air;
   const sin = Math.sin(T.yaw), cos = Math.cos(T.yaw);
@@ -2243,7 +2246,7 @@ function stepTruck(h, input) {
     T.slip = Math.hypot(vF, vL) > 3 ? Math.atan2(vL, Math.max(Math.abs(vF), 0.1)) : 0;
     const holding = Math.abs(T.slip) > 0.28 && input.throttle > 0 && Math.abs(input.steer) > 0.1;
     T.slide += ((input.hand && Math.abs(vF) > 4 ? 1 : holding ? 0.8 : 0) - T.slide) * damp(input.hand ? 9 : 2.6, h);
-    const grip = lerp((was_ && surf === CONFIG.surfaces.trail ? was_.trail : surf.grip) * car.grip, D.grip * (surf === CONFIG.surfaces.wet ? 1.5 : 1), T.slide);
+    const grip = lerp((was_ && surf === CONFIG.surfaces.trail ? was_.trail : surf.grip) * HOLD.grip(car), D.grip * (surf === CONFIG.surfaces.wet ? 1.5 : 1), T.slide);
     const lost = vL * damp(grip, h); vL -= lost; vF += Math.sign(vF) * Math.abs(lost) * D.carry * Math.min(1, Math.abs(T.slip) * 1.6);
 
     // --- slopes ---
@@ -2253,10 +2256,10 @@ function stepTruck(h, input) {
 
     // --- steering ---
     const sp = Math.abs(vF), turn = was_ ? lerp(S.slowTurn, was_.fastTurn, clamp(sp / (C.topSpeed / 3.6), 0, 1)) : Math.min(S.slowTurn, S.sideForce / Math.max(sp, 5));
-    let rate = T.steer * turn * car.turn * clamp(vF / 7, -1, 1) * lerp(1, D.handbrakeTurn, T.slide);
+    let rate = T.steer * turn * HOLD.turn(car) * clamp(vF / 7, -1, 1) * lerp(1, D.handbrakeTurn, T.slide);
     if (vF > 2) rate += clamp(T.slip, -1, 1) * S.selfAlign * lerp(0.6, 1, Math.abs(T.slip));
     if (Help.on && !input.hand && vF > 8) { rate += Help.rate; vL += Help.push * (Help.nx * cos - Help.nz * sin) * h; vF += Help.push * (Help.nx * sin + Help.nz * cos) * h; }
-    T.yawRate += (rate - T.yawRate) * damp(S.response * car.quick * lerp(1, 0.55, T.slide), h);
+    T.yawRate += (rate - T.yawRate) * damp(S.response * HOLD.quick(car) * lerp(1, 0.55, T.slide), h);
   } else {                                     // in the air: spin, flip and roll
     T.boosting = T.braking = false; T.slide *= Math.exp(-h);
     const trick = input.hand && T.airTime > .12 && !T.hop, roll = trick && Math.abs(input.steer) > .1;
@@ -3028,7 +3031,7 @@ function drawGarage() {
    and sends its state. Other trucks are drawn slightly in the past, blended between updates.
    Everything received comes from another person's browser, so it is checked before use.
    Changing the terrain or message layout? Raise PROTOCOL so old and new versions don't mix.  */
-const PROTOCOL = 24, APP_ID = 'dune-and-tide-q7m2x9';
+const PROTOCOL = 25, APP_ID = 'dune-and-tide-q7m2x9';
 const num = (v, a, b) => typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : null;
 const cleanName = s => String(s ?? '').replace(/[^\p{L}\p{N}\p{Emoji_Presentation} _.'-]/gu, '').trim().slice(0, 14);
 const utf = new TextEncoder(), unutf = new TextDecoder(), hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join('');
@@ -4129,7 +4132,7 @@ const Bot = {
     const T = b.T, V = b.V, m = b.mind, t = now(); T.fighter = b; const g = m.goal || [0, 0], sin = Math.sin(T.yaw), cos = Math.cos(T.yaw), far = Math.hypot(g[0] - T.x, g[1] - T.z), a = wrapPi(Math.atan2(g[0] - T.x, g[1] - T.z) - T.yaw), rev = t < m.back; let steer = clamp(a * 2.4, -1, 1), thr = Math.abs(a) > 1.2 ? .45 : 1; for (const f of [...Hazard.fires, ...Hazard.cans.filter(c => !c.O && c.down)]) { if (f.F === b) continue; const dx = f.x - T.x, dz = f.z - T.z, q = dx * sin + dz * cos, l = dx * cos - dz * sin; if (q > 1 && q < 15 && Math.abs(l) < (f.G.pool || f.G.grab) + V.hw + .5) { steer = l > 0 ? -1 : 1; break; } } if (b.blind) steer = Math.sin(t * 2.3 + b.bot) * .8; if (rev) { steer = m.side; thr = -1; }
     let vF = T.vx * sin + T.vz * cos; if (!rev && vF > (m.cap ?? 99)) thr = vF > m.cap * 1.12 ? -1 : 0; let  vL = T.vx * cos - T.vz * sin; const s = T.surface = surfaceAt(T, T.x, T.z, T.y), sup = on(b, 'super'), want = sup || !on(b, 'jam') && T.boost > 0 && (t < (m.push || 0) || (T.boost > .5 && (far > 120 || Race.on && m.cap > 60) && Math.abs(a) < .25)), was = T.boosting;
     T.steer += clamp(steer - T.steer, -h * 5, h * 5); T.throttle = Math.max(thr, 0); T.gas = thr > 0; T.braking = T.hand = false;
-    if (T.grounded) { T.boosting = !!want; if (T.boosting) { if (!was) T.boostAt = t; if (!sup) T.boost = Math.max(0, T.boost - h / CONFIG.boost.seconds); } const top = (T.boosting ? V.boost * (sup ? B$.superSpeed : 1) : V.top) / 3.6 * s.speed * lerp(.78, .96, B$.botSkill) * (Race.on ? m.pace || 1 : 1) * slowed(T) + momentum(T, V, h, thr > .9, vF) * slowed(T); if (thr > 0) { if (vF < top) vF += V.engine * (sup ? 3.5 : T.boosting ? 1.8 : 1) * thr * (1 - Math.pow(Math.max(vF, 0) / top, 2.2)) * h; else vF += (top - vF) * damp(1.6, h); } else if (vF > -8) vF -= V.engine * h; vF *= Math.exp(-(s.drag + T.depth * 1.1) * h); vL -= vL * damp(s.grip * V.grip, h); T.yawRate += (T.steer * lerp(2, 1.1, clamp(Math.abs(vF) / 36, 0, 1)) * V.turn * clamp(vF / 7, -1, 1) - T.yawRate) * damp(6, h); } else T.boosting = false;
+    if (T.grounded) { T.boosting = !!want; if (T.boosting) { if (!was) T.boostAt = t; if (!sup) T.boost = Math.max(0, T.boost - h / CONFIG.boost.seconds); } const top = (T.boosting ? V.boost * (sup ? B$.superSpeed : 1) : V.top) / 3.6 * s.speed * lerp(.78, .96, B$.botSkill) * (Race.on ? m.pace || 1 : 1) * slowed(T) + momentum(T, V, h, thr > .9, vF) * slowed(T); if (thr > 0) { if (vF < top) vF += V.engine * (sup ? 3.5 : T.boosting ? 1.8 : 1) * thr * (1 - Math.pow(Math.max(vF, 0) / top, 2.2)) * h; else vF += (top - vF) * damp(1.6, h); } else if (vF > -8) vF -= V.engine * h; vF *= Math.exp(-(s.drag + T.depth * 1.1) * h); vL -= vL * damp(s.grip * HOLD.grip(V), h); T.yawRate += (T.steer * lerp(2, Pit.on ? P$.old.fastTurn : 1.1, clamp(Math.abs(vF) / 36, 0, 1)) * HOLD.turn(V) * clamp(vF / 7, -1, 1) - T.yawRate) * damp(6, h); } else T.boosting = false;
     T.yaw += T.yawRate * h; T.vx = vF * sin + vL * cos; T.vz = vF * cos - vL * sin; const out = smooth(1, 2.6, T.depth) * 26; if (out) { const r = Math.hypot(T.x, T.z) || 1; T.vx -= T.x / r * out * h; T.vz -= T.z / r * out * h; } T.x += T.vx * h; T.z += T.vz * h;
     { const c = car, k = cam.shake; car = V; collide(T); car = c; cam.shake = k; } rails(T, V); ram(b); if (b.dead) return;
     const S = (o, q) => supportAt(T.x + sin * o + cos * q, T.z + cos * o - sin * q, T.y), f = S(V.wb, 0), r = S(-V.wb, 0), l = S(0, V.tw), q = S(0, -V.tw), gy = (f + r) / 2, gv = clamp((gy - (T.groundY ?? gy)) / h, -30, Math.min(19, 1 + T.speed * .75)); T.groundY = gy; T.vy -= CONFIG.truck.gravity * h; T.fly += T.vy * h; if (T.fly <= gy) { T.fly = gy; T.vy = gv; } { const was = T.grounded; T.grounded = T.fly - gy <= .12; if (T.hop) HOP.turn(T, h); if (T.grounded && !was) HOP.land(T); if (T.grounded && !T.hop) T.flip = T.barrel = 0; } T.y = T.grounded ? gy : T.fly - .12;
@@ -4214,7 +4217,7 @@ const Guns = {
     if (!arc || q.vy < 0) this.solids((q.x + nx) / 2, (q.z + nz) / 2, run / 2 + 6, s => { if (s.top < q.y - .4 || s.t < .25 && G.radius) return; const k = at(s.x, s.z, Math.min(s.r, 4) + G.size * .5); if (k >= 0 && !(q.age < .06 && k === 0)) { S = s; D = null; u = k; } });
     if (Pit.on && (Pit.hits(nx, q.y, nz) || Pit.column(nx, q.y, nz))) { wall = true; }
     if (D || S) { nx = q.x + lx * u; nz = q.z + lz * u; q.y = y0 + (q.y - y0) * u; } if ((S || wall) && !D) {
-      const sn = Math.sin(q.w), cs = Math.cos(q.w); if (S && q.real && !G.radius && S.t < (G.damage > 10 ? 2 : 1) && (G.damage > 10 || Math.random() < .35)) { Smash.burst(S, sn, cs, 9); Net.broke(S.id, sn, cs, 9); }
+      const sn = Math.sin(q.w), cs = Math.cos(q.w); if (S && q.real && !G.radius && S.t < (G.damage > 10 || G.kind === 'blade' ? 2 : 1) && (G.damage > 10 || G.kind === 'blade' || Math.random() < .35)) { Smash.burst(S, sn, cs, 9); Net.broke(S.id, sn, cs, 9); }
       let a = S ? nx - S.x : PIT.X - nx, b = S ? nz - S.z : PIT.Z - nz; const l = Math.hypot(a, b) || 1, n = (sn * a + cs * b) / l; if (q.bounce > 0 && n < -.05) { q.bounce--; a /= l; b /= l; q.w = q.w0 = Math.atan2(sn - 2 * n * a, cs - 2 * n * b); nx = q.x; nz = q.z; q.run = q.d; this.sparks(nx, q.y, nz, 5); Sound.play('clank', .4, nx, nz, { rate: 1.5, reach: 120 }); } else end = true;   // saw blades bounce off
     }
     q.x = nx; q.z = nz; if ((q.left -= q.v * dt) <= 0) end = true; const near = Math.hypot(nx - truck.x, nz - truck.z) < 260, out = q.left <= 0;
