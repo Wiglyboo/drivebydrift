@@ -1,0 +1,5 @@
+/* ---- small rules that changed because everything flies ---- */
+function stacked(A, B, dy) { return dy > 0 ? A.box.top - dy : B.box.top + dy; }   // how far two drones overlap in height
+function climb(F, p) {                         // one sits on top of the other: push them apart upward and downward
+  const T = F.T, O = p.T, dy = O.y - T.y, v = stacked(F.V, p.V, dy), t = touchCars(F.V, T, p.V, O)[0]; if (!t || v <= 0 || v > t[2] || v > .9) return false; const s = dy > 0 ? 1 : -1, vn = (T.vy - (O.vy || 0)) * s; T.y -= s * v * .3; if (vn <= 0) return true; const k = vn * 1.1 * 2 * p.V.weight / (p.V.weight + F.V.weight) * .6; T.vy -= s * k; if (vn > 3.5 && !(T.bumpCool > now())) { T.bumpCool = now() + .35; const near = clamp(1 - Math.hypot(T.x - truck.x, T.y - truck.y, T.z - truck.z) / 120, 0, 1); if (F.me) cam.shake = Math.max(cam.shake, clamp(vn * .03, .08, .5)); if (near) { Sound.crash(clamp(vn / 9, .3, 2), null, near); Sparks.emit((T.x + O.x) / 2, (T.y + O.y) / 2 + 1.2, (T.z + O.z) / 2, 14, 7); } Battle.crash(F, p, Math.max(T.vy * s + k, 0), Math.max(-(O.vy || 0) * s, 0), vn, p.V.weight / F.V.weight); } return true;
+}
