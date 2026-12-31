@@ -1,0 +1,14 @@
+import {open} from '../v23/t.mjs';const pre=process.argv[2]||'n',only=process.argv[3]||'abcd';const dsf=+(process.env.S||1);const [b,p]=await open({viewport:{width:1440,height:810},deviceScaleFactor:dsf});await p.click('#bAi');await p.click('#bGo');
+await p.evaluate(()=>{let s=9;Math.random=()=>{s=s*16807%2147483647;return s/2147483647};const G=GAME,B=G.Battle,T=G.truck;for(let i=0;i<60*4;i++)G.advance(1/60);for(let i=0;i<30*12;i++)G.advance(1/30);
+const bots=window.bots=[...B.bots.values()];G.Bot.step=()=>{};G.Guns.bot=q=>{q.trigger=null};window.put=(F,x,z,yaw)=>{const t=F.T;Object.assign(t,{x:G.PIT.X+x,z:G.PIT.Z+z,yaw,vx:0,vz:0,vy:0,flip:0,barrel:0,pitch:0,roll:0});t.y=t.fly=t.groundY=G.groundAt(t.x,t.z);F.fx={};F.dead=false;F.hp=F.max*(.45+Math.abs(x)%5*.12)};
+G.Guns.wipe();const pos=[[-12,30,.5],[16,34,2],[2,46,1],[34,28,3],[-34,44,2],[24,58,1],[-6,64,4]];bots.forEach((q,i)=>put(q,...pos[i]));put(G.Me,0,-6,0);G.Me.hp=G.Me.max*.72;G.cam.view=0;G.cam.init=false;G.keys.clear();G.keys.add('KeyW');window.go=(n)=>{for(let i=0;i<n;i++){for(const q of bots)q.fx.safe=0;G.advance(1/60)};G.Hud.t=0;G.advance(1/600);G.Net.placeLabels();G.Hud.cross()};go(50)});
+await p.mouse.move(850,400);await p.waitForTimeout(2600);
+const shot=async n=>{await p.shot('v24_'+pre+'_'+n)};
+if(only.includes('a')){await p.evaluate(()=>{GAME.keys.add('Mouse0');go(16)});await shot('a');}
+await p.evaluate(()=>{GAME.keys.clear();document.querySelectorAll('body > *:not(canvas)').forEach(e=>{if(e.id!=='view')e.style.opacity=0})});
+const look=(px,py,pz,tx,ty,tz)=>p.evaluate(([a,b,c,d,e,f])=>{const G=GAME,C=G.camera,P=G.PIT;C.position.set(P.X+a,b+G.groundAt(P.X+a,P.Z+c),P.Z+c);C.lookAt(P.X+d,e+G.groundAt(P.X+d,P.Z+f),P.Z+f);C.updateMatrixWorld()},[px,py,pz,tx,ty,tz]);
+if(only.includes('b')){await p.evaluate(()=>{bots.forEach((q,i)=>put(q,-9+i*6.5,30+(i%2)*7,.7+i*.35));put(GAME.Me,0,-40,0);go(1)});await look(6,3.2,16,4,1,34);await shot('b');}
+if(only.includes('c')){await look(-60,3,-60,-108,8,-40);await shot('c');}
+if(only.includes('d')){await p.evaluate(()=>{const G=GAME,P=G.PIT;G.Battle.blast(P.X+4,P.Z+30,8,0,'x');G.Guns.sparks(P.X-3,G.groundAt(P.X,P.Z+28)+1.5,P.Z+26,12);for(let i=0;i<+(8);i++)G.advance(1/60)});await look(2,5,10,2,1.5,32);await shot('d');await p.evaluate(()=>{for(let i=0;i<30;i++)GAME.advance(1/60)});await look(2,5,10,2,1.5,32);await shot('d2');}
+if(only.includes('t')){const r=await p.evaluate(()=>{const G=GAME,R=G.renderer,gl=R.getContext(),px=new Uint8Array(4),f=()=>{R.render(G.scene,G.camera);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)};go(1);G.cull();f();f();const L=[];for(let i=0;i<9;i++){const t=performance.now();f();L.push(performance.now()-t)}L.sort((a,b)=>a-b);return {ms:L[4]|0,calls:R.info.render.calls,tris:R.info.render.triangles}});console.log('time',JSON.stringify(r));}
+await b.close();

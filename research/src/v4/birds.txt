@@ -1,0 +1,49 @@
+const Birds = {                                // flocks on the wet sand that scatter as you approach
+  FLOCKS: 8, PER: 7, flocks: [], body: null, wing: null,
+  init() {
+    const n = this.FLOCKS * this.PER, w = '#fdfaf2';
+    this.body = new THREE.InstancedMesh(new Builder().add(ico(.17, 1), w, { p: [0, .24, 0], s: [.8, .8, 1.7] }).add(ico(.1, 0), w, { p: [0, .4, .24] }).add(new THREE.ConeGeometry(.035, .16, 4), '#e58a2c', { p: [0, .39, .39], r: [Math.PI / 2, 0, 0] })
+      .box(.13, .03, .22, '#6d6a70', { p: [0, .26, -.34] }).cyl(.012, .012, .2, 3, '#e58a2c', { p: [.05, .06, 0] }).cyl(.012, .012, .2, 3, '#e58a2c', { p: [-.05, .06, 0] }).build(), propMat, n);
+    const g = new Builder().box(.62, .025, .24, w, { p: [.31, 0, 0] }).box(.2, .03, .2, '#6d6a70', { p: [.68, 0, -.03] }).build();
+    this.wing = new THREE.InstancedMesh(g, propMat, n * 2);
+    for (const m of [this.body, this.wing]) { m.castShadow = true; m.frustumCulled = false; scene.add(m); }
+    for (let f = 0; f < this.FLOCKS; f++) this.flocks.push({ state: 'off', z: -1e9, x: 0, t: 0, birds: Array.from({ length: this.PER }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ph: 0 })) });
+    for (let i = 0; i < n; i++) this.hide(i);
+  },
+  hide(i) { this.body.setMatrixAt(i, ZERO); this.wing.setMatrixAt(i * 2, ZERO); this.wing.setMatrixAt(i * 2 + 1, ZERO); },
+  settle(zAbs, d, seed) {
+    const z = zAbs - originZ, x = coastX(zAbs) + d / coastCos(zAbs);
+    if (Math.hypot(x - truck.x, z - truck.z) < 60) return;
+    let f = this.flocks[0]; for (const o of this.flocks) if (Math.abs(o.z - truck.z) > Math.abs(f.z - truck.z)) f = o;
+    f.state = 'idle'; f.x = x; f.z = z; f.t = 0;
+    f.birds.forEach((b, i) => { b.x = x + (hash(seed, i) - .5) * 5; b.z = z + (hash(seed, i + 20) - .5) * 9; b.y = groundAt(b.x, b.z); b.yaw = hash(seed, i + 40) * TAU; b.ph = hash(seed, i + 60) * 10; });
+  },
+  rebase(s) { for (const f of this.flocks) { f.z -= s; for (const b of f.birds) b.z -= s; } },
+  update(dt, t) {
+    this.flocks.forEach((f, fi) => {
+      if (f.state === 'off') return;
+      const dist = Math.hypot(f.x - truck.x, f.z - truck.z);
+      if (f.state === 'idle' && dist < 14 + truck.speed * 0.5) {
+        f.state = 'fly'; f.t = 0;
+        for (const b of f.birds) { const a = Math.atan2(b.x - truck.x, b.z - truck.z) + (Math.random() - .5) * 1.4; b.vx = Math.sin(a) * 6 - 5 + truck.vx * .3; b.vz = Math.cos(a) * 6 + truck.vz * .45; b.vy = 3.5 + Math.random() * 2.5; }
+        if (game.mode === 'play') Sound.chirp();
+      }
+      if (f.state === 'fly') { f.t += dt; if (f.t > 9) { f.state = 'off'; f.birds.forEach((_, i) => this.hide(fi * this.PER + i)); return; } }
+      f.birds.forEach((b, i) => {
+        const id = fi * this.PER + i; let flap = 1.35, pitch = 0;
+        if (f.state === 'fly') { b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vy += (0.9 - b.vy) * dt * .7; b.yaw = Math.atan2(b.vx, b.vz); flap = Math.sin(t * 17 + b.ph) * .85; pitch = -.25; }
+        else { const st = Math.sin(t * .7 + b.ph * 3); if (st > .75) { b.x += Math.sin(b.yaw) * dt * .7; b.z += Math.cos(b.yaw) * dt * .7; if (Math.hypot(b.x - f.x, b.z - f.z) > 6) b.yaw = Math.atan2(f.x - b.x, f.z - b.z); b.y = groundAt(b.x, b.z); } else if (st < -.5) pitch = .5 * Math.max(0, Math.sin(t * 6 + b.ph)); }
+        tmpQ.setFromEuler(tmpE.set(pitch, b.yaw, 0, 'YXZ'));
+        tmpM.compose(tmpP.set(b.x, b.y, b.z), tmpQ, tmpS.setScalar(1.25)); this.body.setMatrixAt(id, tmpM);
+        for (const s of [1, -1]) {                // folded against the body when standing, flapping in flight
+          const w = birdM.makeRotationFromEuler(tmpE.set(0, f.state === 'fly' ? 0 : s * 1.3, 0, 'XYZ')); if (s < 0) w.multiply(MIRROR);
+          birdM2.makeRotationZ(s * (f.state === 'fly' ? flap : -.15)).multiply(w).setPosition(s * .09, .3, 0);
+          birdM.multiplyMatrices(tmpM, birdM2); this.wing.setMatrixAt(id * 2 + (s > 0 ? 0 : 1), birdM);
+        }
+      });
+    });
+    this.body.instanceMatrix.needsUpdate = this.wing.instanceMatrix.needsUpdate = true;
+  },
+};
+const birdM = new M4(), birdM2 = new M4(), MIRROR = new M4().makeRotationY(Math.PI);
+

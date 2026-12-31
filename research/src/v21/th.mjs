@@ -1,0 +1,1 @@
+import {open} from './t.mjs';const [b,p]=await open({viewport:{width:1440,height:800},deviceScaleFactor:2});await p.evaluate(()=>{for(let i=0;i<20;i++)GAME.advance(1/60)});await p.shot('th');await b.close();

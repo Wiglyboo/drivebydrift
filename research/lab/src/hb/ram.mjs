@@ -1,0 +1,10 @@
+import {open} from './t.mjs';const [b,p]=await open();
+console.log(await p.evaluate(()=>{const G=GAME,X=G.HBX,out=[],V3=X.THREE.Vector3;
+ // 1. tilted cars: same place as the model
+ {const R=X.rig(),T=G.truck;let worst=0;for(const [f,b,p,r] of [[1.2,0,0,0],[0,2.5,0,0],[0,0,.3,-.2],[0,-1,.1,.1]]){const U={x:5,y:6,z:-3,yaw:.8,flip:f,barrel:b,pitch:p,roll:r},o=new X.THREE.Object3D();o.rotation.set(-p+f,.8,r+b,'YXZ');const q=new V3(0,.95,0).applyEuler(o.rotation);if(f||b)o.position.set(5-q.x,6.95-q.y,-3-q.z);else o.position.set(5,6,-3);o.updateMatrixWorld(true);const w=new V3(4,7,-1),l=o.worldToLocal(w.clone()),m=X.inCar(U,4,7,-1);worst=Math.max(worst,Math.hypot(l.x-m[0],l.y-m[1],l.z-m[2]))}out.push('tilt error '+worst.toExponential(1)+' m')}
+ // 2. drive into the side and the front of the parked Bus: where do they touch
+ for(const k of ['Buggy','Rig','Hotrod']){G.pickCar(k);const D=G.DUMMIES.find(d=>d.kind==='Bus');for(const [n,yaw] of [['side',Math.PI/2],['back',0]]){D.hp=D.max;D.dead=false;D.home=[0,0,0];Object.assign(D.T,{x:0,z:0,yaw:0,vx:0,vz:0,yawRate:0});G.keys.clear();const T=G.truck;T.x=-Math.sin(yaw)*25;T.z=-Math.cos(yaw)*25;T.yaw=yaw;T.vx=T.vz=T.yawRate=0;G.keys.add('KeyW');let min=1e9,hp=D.max,deep=0;for(let i=0;i<200;i++){G.advance(1/60);const c=X.touchCars(X.V(k),T,D.V,D.T);if(c.length)deep=Math.max(deep,c[0][2]);min=Math.min(min,Math.hypot(T.x-D.T.x,T.z-D.T.z));if(D.hp<D.max&&hp===D.max)hp=D.hp}
+   const A=X.V(k),B=D.V;out.push(`${k} into the ${n} of the Bus: closest ${min.toFixed(2)} m, outlines touch at ${(A.hl+A.hm+(n==='side'?B.hw:B.hl-B.hm)).toFixed(2)}, damage ${(D.max-D.hp).toFixed(0)}, overlap left ${deep.toFixed(2)}`)}}
+ // 3. wall
+ G.keys.clear();const T=G.truck;G.pickCar('Rig');T.x=60;T.z=-40;T.yaw=Math.PI/2;T.vx=20;G.keys.add('KeyW');let mx=0;for(let i=0;i<240;i++){G.advance(1/60);mx=Math.max(mx,T.x)}out.push('wall: War Rig centre stops at '+mx.toFixed(1)+' + half length '+(X.V('Rig').hl+X.V('Rig').hm).toFixed(1)+', wall at '+G.LAB_HALF);
+ return out.join('\n')}));await b.close();

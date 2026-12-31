@@ -1,0 +1,132 @@
+{
+"welcome": [
+"Welcome to the wasteland! Start your engines!",
+"Good evening, road warriors! Let's make some noise!",
+"Fresh drivers, fresh sand, and absolutely no insurance!"
+],
+"soon": [
+"Flag incoming! Twenty seconds!",
+"Get ready! A flag is about to drop!",
+"Eyes on the map! Here comes a flag!"
+],
+"flag": [
+"The flag is up! Go, go, go!",
+"Flag on the field! First one there takes it!",
+"There it is! Somebody grab that flag!"
+],
+"take_me": [
+"You have the flag! Now run!",
+"Flag's yours! Everybody is coming for you!",
+"You've got it! Head for the green beam!"
+],
+"take": [
+"Somebody has grabbed the flag! After them!",
+"The flag is on the move!",
+"And we have a runner!"
+],
+"break_me": [
+"Your shield is gone! The flag is loose!",
+"Ouch! You dropped the flag!"
+],
+"break": [
+"The shield is broken! Loose flag!",
+"The flag is down! Anybody's game!",
+"They've lost it! The flag is loose!"
+],
+"cap_me": [
+"Captured! What a run!",
+"That's your flag! Beautiful driving!",
+"You did it! The crowd goes wild!"
+],
+"cap": [
+"The flag is captured!",
+"And that one is in the bag!",
+"Flag delivered! Somebody stop that driver!"
+],
+"none": [
+"Nobody wanted it? The flag is gone!",
+"Time's up! No flag for anyone!"
+],
+"wreck_me": [
+"Boom! You're scrap metal!",
+"Oh, that's going to leave a mark!",
+"And you are walking home!",
+"That car had a good life!"
+],
+"kill_me": [
+"What a hit! You flattened them!",
+"Wrecked! That one's all yours!",
+"Down they go! Lovely work!",
+"Somebody call a tow truck!"
+],
+"wreck": [
+"Another one bites the dust!",
+"Kaboom! There goes another one!",
+"That car is now a pile of spare parts!"
+],
+"double": [
+"Double wreck! Unbelievable!",
+"Two in a row! You're on fire!"
+],
+"dodge": [
+"Dodged it! How did you do that?",
+"Missed by a whisker!",
+"Oh, what a dodge!"
+],
+"back": [
+"Sent right back! Return to sender!"
+],
+"stunt": [
+"Look at that thing fly!",
+"What a landing! Ten out of ten!",
+"Is it a car? Is it a bird?"
+],
+"super": [
+"Super nitro! Hold on to your hat!",
+"Whoa! Look at that thing go!"
+],
+"low": [
+"You're smoking! Find a repair!",
+"One more hit and you are toast!"
+],
+"ready": [
+"Last Stand is next! No second chances!",
+"Five flags done! Now it gets ugly!"
+],
+"stand": [
+"Last Stand! Last car rolling wins it all!",
+"No respawns! No mercy! Go!"
+],
+"two": [
+"Only two left! This is it!"
+],
+"out_me": [
+"And you're out! Sit back and enjoy the chaos!"
+],
+"hurry": [
+"Thirty seconds left! Finish it!"
+],
+"win_me": [
+"You win! Champion of the wasteland!",
+"It's all over! You are the last one standing!"
+],
+"win": [
+"It's all over! We have a winner!",
+"That's the match! What a battle!",
+"Time is up! The healthiest car wins!"
+],
+"bot_flag": [
+"Rustbeard has the flag!",
+"Mama Diesel has the flag!",
+"Sir Skids has the flag!",
+"Granny Torque has the flag!",
+"Captain Clunk has the flag!"
+],
+"bot_wreck": [
+"Rustbeard is wrecked!",
+"Mama Diesel is down!",
+"Sir Skids is in pieces!",
+"Granny Torque has blown a gasket!",
+"Captain Clunk has clunked out!"
+]
+}

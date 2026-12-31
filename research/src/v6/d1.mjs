@@ -1,0 +1,2 @@
+import {open} from './t.mjs';const [b,p]=await open();await p.click('#bStart');
+console.log(await p.evaluate(()=>{const G=GAME,L=G.Battle,out=[],t0=performance.now();for(let n=0;n<8&&performance.now()-t0<45000;n++){L.phase('break',200);for(let i=0;i<30*50;i++)G.advance(1/30);L.phase('stand',180);let t=0;G.Me.max=G.Me.hp=100;while(G.M.ph==='stand'&&t<200){G.advance(1/30);t+=1/30;}out.push([t|0,G.M.t2?'time':'last car',L.byId(G.M.w)?.name,L.fighters().filter(f=>f.dead).length].join(' '))}return out.join('\n')}));await b.close();

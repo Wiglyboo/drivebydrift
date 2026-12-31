@@ -1,0 +1,1 @@
+cd /tmp/w/lab2; export H=${H:-/tmp/w/lab2/guns2.html}; (timeout 60 node look2.mjs Pickup Rig Brute Camper & timeout 60 node look2.mjs Bus Interceptor Scrapper Rally & timeout 60 node look2.mjs Hotrod Hearse Buggy & wait) 2>&1 | head -30; python3 sheet.py

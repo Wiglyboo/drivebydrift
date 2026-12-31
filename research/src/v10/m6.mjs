@@ -1,0 +1,1 @@
+import {open} from './t.mjs';for(const [n,w,h] of [['w1',1280,800],['w2',1440,900],['w3',1280,680]]){const [b,p]=await open({viewport:{width:w,height:h}});await p.sim(.5);await p.shot(n);await b.close()}

@@ -1,0 +1,5 @@
+import {open} from './t.mjs';const [b,p]=await open({viewport:{width:1280,height:800}});await p.click('#bAi');await p.click('#oMode button:nth-child(2)');await p.click('#bGo');
+console.log(await p.evaluate(()=>{const G=GAME,B=G.Battle,out=[];for(let i=0;i<60*9;i++)G.advance(1/60);G.Bot.step=()=>{};G.Guns.bot=(b)=>{b.trigger=null};G.Battle.crew=()=>{};
+const f=G.Guns.fly;G.Guns.fly=function(q,dt,L){const a=[q.x,q.y,q.z].map(v=>v.toFixed(1));const r=f.call(this,q,dt,L);if(out.length<14)out.push(a+' -> '+[q.x,q.y,q.z].map(v=>v.toFixed(1))+' '+r+' left '+q.left.toFixed(0)+' floor '+G.groundAt(q.x,q.z).toFixed(1)+' w '+q.w.toFixed(2)+' vy '+q.vy.toFixed(1));return r};
+const o=[...B.bots.values()][0],T=G.truck,h=o.T;for(let i=0;i<40;i++){h.x=G.PIT.X+40;h.z=G.PIT.Z+60;h.y=h.fly=G.groundAt(h.x,h.z);o.fx.safe=0;T.x=h.x-20;T.z=h.z;T.yaw=Math.PI/2;T.vx=T.vz=0;G.Me.fx.safe=0;G.M.t=99;G.keys.add('Mouse0');G.advance(1/60)}
+return out.join('\n')+'\n'+JSON.stringify([o.dead,o.paused,o.hp,o.max,h.x-G.PIT.X,h.z-G.PIT.Z,T.y,h.y,G.Me.aimYaw,G.M.ph,G.Battle.isHost(),o.local,G.Me.dead])}));await b.close();

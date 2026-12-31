@@ -1,0 +1,4 @@
+import {open} from './t.mjs';const [b,p]=await open({viewport:{width:450,height:300}});await p.click('#bStart');
+const go=(i)=>p.evaluate(i=>{const G=GAME,c=G.SITES[i];document.getElementById('hud').hidden=true;G.travelTo(c.X,c.Z,0);for(let q=0;q<121;q++)G.advance(1/60);G.truck.x=c.X;G.truck.z=c.Z;const C=G.camera;C.position.set(c.X,430,c.Z-150);C.lookAt(c.X,0,c.Z);C.updateMatrixWorld();G.scene.fog.near=5000;G.scene.fog.far=6000},i);
+for(const i of [0,1,2]){await go(i);if(i===2)console.log(await p.evaluate(()=>[...GAME.loaded.values()].filter(c=>c.water.visible).map(c=>[c.cx,c.cz,GAME.inland(c.cx*80+40,c.cz*80+40)|0,Math.min(...c.H).toFixed(1),c.water.position.x/80,c.water.position.z/80].join()).join(' | ')+' cam '+[750/80|0,1149/80|0]));await p.shot('w'+i)}
+await p.shot('w3');await p.evaluate(()=>{for(const c of GAME.chunks)c.water.visible=false});await p.shot('w4');await b.close();

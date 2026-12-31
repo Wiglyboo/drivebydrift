@@ -1,0 +1,11 @@
+import {open} from './t.mjs';const [b,p]=await open({viewport:{width:1280,height:800}});await p.click('#bStart');
+const r=await p.evaluate(()=>{const G=GAME,L=G.Battle,T=G.truck,Me=G.Me,o={};G.advance(1/60);G.M.t=9999;const st=G.Bot.step;G.Bot.step=()=>{};L.crew=()=>{};[...L.bots.values()].forEach((q,i)=>L.place(q,[600,i*30,0]));
+const go=s=>{for(let i=0;i<s*60;i++)G.advance(1/60)};const HF=G.groundAt;
+// momentum on a treadmill: keep the car at one flat place
+for(const k of ['Buggy','Interceptor','Pickup','Brute','Rig','Bus']){G.Net.setKind(k);G.keys.clear();const c=G.CAMPS[0];G.travelTo(c.X,c.Z-90,Math.PI);T.vx=T.vz=0;T.mom=0;T.speed=0;const x0=T.x,z0=T.z;G.keys.add('KeyW');const a=[];for(let i=1;i<=60*14;i++){G.advance(1/60);if(Math.abs(T.z-z0)>18){T.x=x0;T.z=z0}T.yaw=Math.PI;if([60,120,240,480,840].includes(i))a.push(T.speed*3.6|0)}G.keys.clear();let t=0;while(T.speed*3.6>60&&t<15){G.advance(1/60);if(Math.abs(T.z-z0)>18){T.x=x0;T.z=z0}t+=1/60}o[k]='at 1,2,4,8,14 s: '+a.join()+'  coast to 60 in '+t.toFixed(1)}
+G.Net.setKind('Pickup');Me.fx.safe=0;G.travelTo(0,-60,0);G.M.f=[T.x,T.z];G.M.d=null;L.phase('flag',90);go(.3);Me.fx.safe=0;o.carry=[G.M.c===Me.id,Me.guard,JSON.stringify(G.M.d),Math.hypot(G.M.d[0]-T.x,G.M.d[1]-T.z)|0];
+L.hurt(Me,60,'bot0','blast',true);o.hit=Me.guard;go(1.5);o.after1_5=Me.guard.toFixed(1);go(5.5);o.after7=Me.guard.toFixed(1);Me.hp=50;Me.guard=20;Me.guardHit=1e9;Me.slots=[3,0,0];Me.sel=0;L.use(Me,1);o.spanner=[Me.hp,Me.guard];Me.guardHit=0;
+// drive through 3
+for(let n=0;n<3;n++){const [x,z,w]=G.M.d;G.travelTo(x-Math.sin(w)*20,z-Math.cos(w)*20,w);T.vx=Math.sin(w)*25;T.vz=Math.cos(w)*25;go(1.4)}o.arches=JSON.stringify([G.M.r,G.M.d,document.getElementById('pops').textContent]);
+const [x,z,w]=G.M.d;G.travelTo(x-Math.sin(w)*38,z-Math.cos(w)*38,w);Me.fx.safe=0;L.hurt(Me,30,'bot0','blast',true);T.vx=Math.sin(w)*12;T.vz=Math.cos(w)*12;const B=L.bots.get('bot1');L.place(B,[T.x+Math.cos(w)*7+Math.sin(w)*8,T.z-Math.sin(w)*7+Math.cos(w)*8,w]);Me.slots=[3,5,0];B.slots=[3,0,0];go(.7);G.Net.placeLabels();G.Net.placeLabels();return o});for(const k in r)console.log(k+':',r[k]);await p.waitForTimeout(400);await p.shot('f1');
+await p.keyboard.press("KeyC");await p.evaluate(()=>{for(let i=0;i<20;i++)GAME.advance(1/60);GAME.Net.placeLabels()});await p.waitForTimeout(300);await p.shot('f2');await b.close();

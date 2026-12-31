@@ -1,0 +1,12 @@
+import {open} from '/tmp/w/v23/t.mjs';const [b,p]=await open({viewport:{width:1440,height:810}});await p.waitForTimeout(300);const run=s=>p.evaluate(s=>{for(let i=0;i<s*60;i++)GAME.advance(1/60);window.__f(performance.now())},s);
+const J=f=>p.evaluate(f);await run(1);
+await p.fill('#labNums label:nth-of-type(1) input','3');await p.keyboard.press('Enter');console.log('edited',await J(()=>GAME.VEH.Pickup.gun.damage+' '+GAME.Lab.changes().join('|')));
+await p.keyboard.down('KeyW');await run(1);console.log('drives after typing, km/h',await J(()=>Math.round(GAME.truck.speed*3.6)));await p.keyboard.up('KeyW');
+await p.click('#labReset');console.log('reset',await J(()=>GAME.VEH.Pickup.gun.damage+' '+GAME.Lab.changes().length));
+await p.click('[data-o=both] [data-v="0"]');await p.mouse.move(760,330);await p.mouse.down({button:'left'});for(let q=0;q<4;q++){await run(.25);console.log(await J(()=>[GAME.Lab.shotsN.join(),GAME.Me.out,GAME.on(GAME.Me,'safe'),GAME.Me.lock[0]].join(' ')))}const h=await J(()=>GAME.Lab.shotsN.join());await p.mouse.down({button:'right'});await run(1);console.log('one at a time: shots',h,await J(()=>GAME.Lab.shotsN.join()));await p.mouse.up({button:'left'});await p.mouse.up({button:'right'});await p.click('[data-o=both] [data-v="1"]');
+await p.click('[data-o=arc1] [data-v="360"]');await p.click('[data-o=mode] [data-v=drive]');await run(3);console.log('drive speeds',await J(()=>[...GAME.Battle.bots.values()].map(b=>Math.round(b.T.speed*3.6)).join()));
+await J(()=>{GAME.Me.slots=[8]});await p.keyboard.press('KeyF');await run(.2);console.log('shield F',await J(()=>GAME.on(GAME.Me,'shield')));
+await p.keyboard.press('KeyL');console.log('panel hidden',!(await p.isVisible('#lab')));await p.keyboard.press('KeyL');await p.keyboard.press('KeyP');await run(.1);console.log('pause',await J(()=>GAME.game.mode),await p.isVisible('#bQuit'));await p.click('#bResume');
+await p.click('[data-o=arc1] [data-v="180"]');await p.click('[data-o=mode] [data-v=still]');
+for(const [k,t,n] of [['Buggy',15,.45],['Rally',50,.05],['Interceptor',50,.2],['Hotrod',30,.6]]){await p.click(`#labCars [data-k=${k}]`);await p.click('#labHome');await run(.5);await p.evaluate(()=>{GAME.cam.view=0});await p.evaluate(t=>{GAME.Guns.aimMe=function(){const O=[...GAME.Battle.bots.values()].find(b=>b.name.startsWith(t+' m'));this.lockOn=O;this.point(GAME.Me,O.T.x,O.T.z)}},t);await run(2);await J(()=>{GAME.keys.add('Mouse0');GAME.keys.add('Mouse2')});await run(n);await p.shot('lab_'+k);await J(()=>GAME.keys.clear())}
+await b.close();

@@ -1,0 +1,1 @@
+cd /tmp/w/v21; for d in 21 22; do python3 cars.py /tmp/w/v$d/base.html /tmp/w/v$d/index.html > /dev/null && awk '/<script type="module">/{f=1;next}/<\/script>/{f=0}f' /tmp/w/v$d/index.html > /tmp/w/v$d/chk.mjs && node --check /tmp/w/v$d/chk.mjs && echo $d syntax ok; done

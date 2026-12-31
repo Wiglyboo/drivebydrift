@@ -1,0 +1,8 @@
+import {open} from './t.mjs';const [b,p]=await open({viewport:{width:1440,height:860}});
+const sh=async n=>{await p.evaluate(()=>GAME.renderer.render(GAME.scene,GAME.camera));await p.screenshot({path:'/tmp/w/lab/n_'+n+'.png'})};
+for(const [k,ti] of [['Rig',.75],['Brute',1.3],['Hotrod',3],['Scrapper',.9]]){const r=await p.evaluate(([k,ti])=>{const G=GAME;G.pickCar(k);G.keys.clear();for(const D of G.DUMMIES){D.hp=D.max;D.dead=false;D.back=0}G.truck.x=0;G.truck.z=28;G.truck.vx=G.truck.vz=0;G.truck.yaw=0;const D=G.DUMMIES[0];
+ G.Guns.aimMe=function(){this.lockOn=D;G.Me.aimYaw=0;G.Me.aimD=34};G.keys.add('Mouse0');const h0=D.hp;for(let i=0;i<ti*60;i++)G.advance(1/60);const mid=[G.shots.length,G.stuck.length,G.fires.length,G.burns.size];window.h0=h0;return mid},[k,ti]);await sh(k);
+ const e=await p.evaluate(()=>{const G=GAME;for(let i=0;i<60*5;i++)G.advance(1/60);const D=G.DUMMIES[0];return [Math.round(D.hp),D.dead,G.stuck.length,G.fires.length]});console.log(k,'shots/stuck/fires/burns',r,'after 5s hp',e)}
+// targets shoot back at me: canister, then Q
+console.log(await p.evaluate(()=>{const G=GAME;G.pickCar('Pickup');G.keys.clear();G.truck.x=0;G.truck.z=35;dispatchEvent(new KeyboardEvent('keydown',{code:'KeyG'}));let s=null,log=[];for(let i=0;i<60*20&&log.length<2;i++){G.advance(1/60);const c=G.stuck.find(c=>c.O===G.Me);if(c&&!s){s=c;dispatchEvent(new KeyboardEvent('keydown',{code:'KeyQ'}));for(let j=0;j<90;j++)G.advance(1/60);log.push('stuck, after Q on me: '+(c.O===G.Me)+' dist '+Math.hypot(c.x-G.truck.x,c.z-G.truck.z).toFixed(1));s=null}}return log.join(' | ')+' hp '+G.mine.hp.toFixed(0)}));
+await b.close();

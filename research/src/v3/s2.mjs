@@ -1,0 +1,11 @@
+import {open} from './t.mjs';const [b,p]=await open();
+await p.click('#bStart');await p.waitForTimeout(4000);
+const go=(x,z,yaw,n,s=1.5,k=['KeyW'])=>p.evaluate(([x,z,y])=>GAME.travelTo(x,z,y),[x,z,yaw]).then(()=>p.sim(s,k)).then(r=>{console.log(n,JSON.stringify(r));return p.shot(n)});
+const B=await p.evaluate(()=>GAME.BIOMES.map(b=>[b.X,b.Z])),C=await p.evaluate(()=>GAME.CITIES.map(c=>[...GAME.fromCity(c,0,c.n%2?28:-62),c.yaw]));
+await p.evaluate(()=>GAME.cam.view=1);
+await go(...B[1],.5,'b1');await go(...B[2],.5,'b2');await go(...B[3],.5,'b3');await go(...B[4],.5,'b4');await go(B[5][0],B[5][1]-130,0,'b5');
+const co=await p.evaluate(()=>{for(let r=2600;r>1000;r-=5){if(GAME.inland(-r*.8,r*.6)>12)return[-r*.8,r*.6]}});await go(...co,.9,'b6');
+await p.evaluate(()=>GAME.cam.view=0);
+for(let i=0;i<5;i++)await go(...C[i],'c'+i,1.2);
+await p.evaluate(()=>GAME.BigMap.show(true));await p.shot('m1');
+await b.close();

@@ -1,0 +1,29 @@
+import * as A from 'aedes';import http from 'http';import fs from 'fs';import {WebSocketServer,createWebSocketStream} from 'ws';import {createRequire} from 'module';
+const {chromium}=createRequire('/tmp/w/x.js')('playwright');
+const Aedes=A.Aedes||A.default.Aedes||A.default;const mk=async port=>{const br=Aedes.createBroker?await Aedes.createBroker():new Aedes();let n=0,bytes=0;br.on('publish',(pk,c)=>{if(c){n++;bytes+=pk.payload.length}});const s=http.createServer();const w=new WebSocketServer({server:s,handleProtocols:()=>'mqtt'});w.on('connection',(c,r)=>br.handle(createWebSocketStream(c),r));s.listen(port);return {count:()=>[n,bytes],kill:()=>{for(const c of w.clients)c.terminate();s.close()}}};
+const b1=await mk(7901),b2=await mk(7902);const D=process.argv[2]!=='nodirect';
+let html=fs.readFileSync('/tmp/w/v3.html','utf8').replace(/brokers: \[.*\],/,"brokers: ['ws://127.0.0.1:7900/dead','ws://127.0.0.1:7901/mqtt','ws://user:pw@127.0.0.1:7902/mqtt'],").replace(/stun: \[.*\],/,'stun: [],');if(!D)html=html.replace('direct: true','direct: false');
+http.createServer((q,r)=>{r.setHeader('content-type','text/html');r.end(html)}).listen(7812);
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-features=WebRtcHideLocalIpsWithMdns','--allow-loopback-in-peer-connection']});
+const mp=async(n,paint)=>{const c=await b.newContext({viewport:{width:760,height:480}}),p=await c.newPage();await p.addInitScript(()=>localStorage.setItem('dune-tide:quality','"Low"'));p.on('pageerror',e=>console.log(n,'ERR',e.stack.slice(0,500)));p.on('console',m=>{if(['warning','error'].includes(m.type())&&!/GPU|WebGL|7900/.test(m.text()))console.log(n,m.text().slice(0,300))});
+ await p.route(/jsdelivr/,r=>r.fulfill({path:'/tmp/w/node_modules/three/build/three.module.min.js',contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}}));await p.goto('http://localhost:7812/');await p.waitForFunction(()=>window.GAME,null,{polling:100});await p.fill('#name',n);await p.keyboard.press('Tab');await p.click(`#paints [data-c=${paint}]`);return p};
+const see=p=>p.evaluate(()=>JSON.stringify([GAME.Net.status,document.getElementById('netText').textContent,[...GAME.Net.players.values()].map(q=>[q.name,q.paint,q.mode,q.live,q.direct,q.viaDirect])]));
+const P=await mp('Asha','White');await P.click('#bStart');const t0=Date.now(),Q=await mp('Bruno','Coral');
+await P.waitForFunction(()=>[...GAME.Net.players.values()].some(q=>q.met),null,{timeout:15000,polling:50});console.log('A sees B in menu after',Date.now()-t0,'ms incl. page load',await see(P));
+await Q.click('#bStart');await P.waitForFunction(()=>GAME.Net.friends().length,null,{timeout:15000,polling:50});await P.waitForTimeout(500);await P.screenshot({path:'/tmp/w/n1.png'});console.log('notices A:',await P.evaluate(()=>document.getElementById('notices').textContent));await Q.waitForTimeout(1500);console.log('B',await see(Q));
+// far away: marker, edge label
+await Q.evaluate(()=>GAME.travelTo(900,900,1));await P.waitForTimeout(2000);await P.screenshot({path:'/tmp/w/n2.png'});console.log('list',await P.evaluate(()=>document.getElementById('list').textContent));
+await P.keyboard.press('Tab');await P.waitForTimeout(300);await P.screenshot({path:'/tmp/w/n3.png'});await P.keyboard.press('Tab');
+await P.keyboard.press('KeyT');await P.waitForTimeout(1200);await P.screenshot({path:'/tmp/w/n4.png'});
+await Q.evaluate(()=>{GAME.travelTo(2,-1500,0);window.L=[];setInterval(()=>L.push([Date.now(),GAME.truck.x,GAME.truck.z]),16)});await P.evaluate(()=>{GAME.travelTo(20,-1480,0);window.L=[];setInterval(()=>{const q=GAME.Net.friends()[0];if(q)L.push([Date.now(),q.T.x,q.T.z])},16)});await P.waitForTimeout(900);await Q.keyboard.down('KeyW');await Q.waitForTimeout(3500);await Q.keyboard.up('KeyW');
+{const a=await Q.evaluate(()=>L.filter(v=>v[0]>Date.now()-4500)),c=await P.evaluate(()=>L.filter(v=>v[0]>Date.now()-2600));let best=[1e9];for(let lag=0;lag<900;lag+=20){let e=0,mx=0;for(const r of c){const t=r[0]-lag;let k=a.findIndex(v=>v[0]>=t);if(k<1){k=a[0][0]>t?0:a.length-1}const d=Math.hypot(a[k][1]-r[1],a[k][2]-r[2]);e+=d;mx=Math.max(mx,d)}if(e/c.length<best[0])best=[e/c.length,lag,mx]}console.log('tracking error m',best[0].toFixed(2),'lag ms',best[1],'max',best[2].toFixed(1))}
+// break sync
+const id=await Q.evaluate(()=>{const G=GAME,T=G.truck;for(const c of G.loaded.values())for(const s of c.solids)if(s.it&&Math.hypot(s.x-T.x,s.z-T.z)<200&&s.id>=0){G.Smash.burst(s,1,0,10);G.Net.broke(s.id,1,0,10);return s.id}});await P.waitForTimeout(700);console.log('break synced',await P.evaluate(id=>{for(const c of GAME.loaded.values())if(c.solids.some(s=>s.id===id))return false;return true},id),id);
+// bump
+await Q.evaluate(()=>{GAME.travelTo(-60,-1650,0)});await P.evaluate(()=>{GAME.travelTo(-60,-1680,0)});await P.waitForTimeout(1200);await P.evaluate(()=>{GAME.truck.vz=26});await P.keyboard.down('KeyW');await P.waitForTimeout(1500);await P.keyboard.up('KeyW');
+console.log('bump: A pops',await P.evaluate(()=>document.getElementById('pops').textContent),'| B speed',await Q.evaluate(()=>[GAME.truck.speed*3.6|0,document.getElementById('toast').textContent]));await P.screenshot({path:'/tmp/w/n5.png'});
+// late joiner, broker loss, leave
+const R=await mp('Cleo','Teal');await R.click('#bStart');await R.waitForTimeout(3500);console.log('C',await see(R));
+b1.kill();await P.waitForTimeout(4000);console.log('one broker lost:',await see(P));const c0=b2.count();await P.waitForTimeout(3000);const c1=b2.count();console.log('relay msgs/s',(c1[0]-c0[0])/3,'bytes/s',(c1[1]-c0[1])/3|0);
+await R.close({runBeforeUnload:false});await P.waitForTimeout(1500);console.log('after C closed',await see(P),await P.evaluate(()=>document.getElementById('notices').textContent));
+process.exit();

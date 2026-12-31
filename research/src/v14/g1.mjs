@@ -1,0 +1,5 @@
+import {open} from './t.mjs';const [b,p]=await open({viewport:{width:1440,height:800}});await p.click('#bAi');await p.click('#bGo');
+const go=s=>p.evaluate(s=>{let w=0;for(let i=0;i<s*60;i++){const a=performance.now();GAME.advance(1/60);w=Math.max(w,performance.now()-a)}GAME.Net.placeLabels();return w|0},s);console.log('worst start',await go(12));
+await p.evaluate(()=>{const G=GAME,M=G.M;for(const F of G.Battle.fighters())F.fx.safe=0;G.travelTo(M.f[0],M.f[1],1);let i=0;for(const q of G.Battle.bots.values()){G.Battle.place(q,[M.f[0]+[9,-9,0,-14,16][i],M.f[1]+[9,12,18,2,-2][i],i]);q.fx.safe=0;q.fx.jam=1e9;i++}window.keep=()=>{let i=0;for(const q of G.Battle.fighters()){q.hp=q.max*[.75,.5,.3,.12,.9,.2][i++]}}});
+await p.evaluate(()=>{for(let i=0;i<60;i++){keep();GAME.Battle.held=()=>true;GAME.advance(1/60)}GAME.Net.placeLabels()});await p.waitForTimeout(200);await p.shot('g1');
+console.log(await p.evaluate(()=>JSON.stringify([GAME.renderer.info.programs.length,GAME.renderer.info.render.calls,GAME.Battle.fighters().map(F=>[F.name,F.rig?.dmg.value.toFixed(2)])])));await b.close();

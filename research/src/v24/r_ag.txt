@@ -1,0 +1,9 @@
+load ms 10444
+end {"ph":"end","n":1,"mode":"play","kind":"ai","t":13.9,"board":true,"after":"Back to the main menu in 14","btn":true,"bots":7,"hp":100,"kills":0,"panel":"","cross":false}
+end+4 {"ph":"end","n":1,"mode":"play","kind":"ai","t":9.7,"board":true,"after":"Back to the main menu in 10","btn":true,"bots":7,"hp":100,"kills":0,"panel":"","cross":false}
+restart {"ph":"start","n":2,"mode":"play","kind":"ai","t":2.9,"board":false,"after":"Back to the main menu in 10","btn":false,"bots":7,"hp":100,"kills":0,"panel":"","cross":true}
++5 {"ph":"fight","n":2,"mode":"play","kind":"ai","t":237.8,"board":false,"after":"Back to the main menu in 10","btn":false,"bots":7,"hp":89,"kills":0,"panel":"","cross":true}
+timer out {"ph":"lobby","n":2,"mode":"title","kind":"","t":-1.2,"board":false,"after":"Back to the main menu in 1","btn":false,"bots":0,"hp":100,"kills":0,"panel":"home","cross":false}
+new {"ph":"fight","n":3,"mode":"play","kind":"ai","t":237.9,"board":false,"after":"Back to the main menu in 1","btn":false,"bots":7,"hp":100,"kills":0,"panel":"","cross":true}
+menu {"ph":"end","n":3,"mode":"title","kind":"","t":13.7,"board":false,"after":"Back to the main menu in 14","btn":false,"bots":0,"hp":100,"kills":0,"panel":"home","cross":false}
+enter {"ph":"start","n":5,"mode":"play","kind":"ai","t":2.9,"board":false,"after":"Back to the main menu in 14","btn":false,"bots":7,"hp":100,"kills":0,"panel":"","cross":true}

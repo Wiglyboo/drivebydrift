@@ -1,0 +1,5 @@
+load ms 5120
+0 start 3 w= Rustbeard:0/0 Mama Diesel:0/0 Sir Skids:0/0 Granny Torque:0/0 Captain Clunk:0/0 Lady Piston:0/0 Dusty Bin:0/0 Driver 80:0/0
+3 fight 240 w= Rustbeard:0/0 Mama Diesel:0/0 Sir Skids:0/0 Granny Torque:0/0 Captain Clunk:0/0 Lady Piston:0/0 Dusty Bin:0/0 Driver 80:0/0
+243 end 16 w=Granny Torque Granny Torque:9/2 Mama Diesel:4/3 Sir Skids:2/4 Dusty Bin:5/2 Rustbeard:1/4 Lady Piston:3/4 Captain Clunk:1/3 Driver 80:0/3
+{"sec":256,"avg":1.0043229166666605,"worst":324.30000000004657,"nan":0,"out":0,"wr":{"Sir Skids":4,"Mama Diesel":3,"Lady Piston":4,"Rustbeard":4,"Driver 80":3,"Captain Clunk":3,"Granny Torque":2,"Dusty Bin":2},"by":{"Lady Piston":3,"Dusty Bin":5,"Granny Torque":9,"Sir Skids":2,"Mama Diesel":4,"Captain Clunk":1,"Rustbeard":1},"kinds":{"rocket":10601,"gun":3461,"ram":3273},"got":{"3":33,"8":30},"st":{"Rustbeard":[72,"3% still"],"Mama Diesel":[81,"3% still"],"Sir Skids":[101,"2% still"],"Granny Torque":[95,"3% still"],"Captain Clunk":[70,"3% still"],"Lady Piston":[103,"2% still"],"Dusty Bin":[84,"5% still"],"Driver 80":[102,"1% still"]}}

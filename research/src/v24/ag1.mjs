@@ -1,0 +1,10 @@
+import {open} from '../v23/t.mjs';const [b,p]=await open({viewport:{width:1280,height:720}});
+const st=()=>p.evaluate(()=>{for(let i=0;i<6;i++)GAME.advance(1/60);window.__f(performance.now());const G=GAME,e=document.getElementById('board');return JSON.stringify({ph:G.M.ph,n:G.M.n,mode:G.game.mode,kind:G.Lobby.kind,t:+G.M.t.toFixed(1),board:!e.hidden,after:document.querySelector('#after small').textContent,btn:document.getElementById('bAgain').offsetHeight>0,bots:G.Battle.bots.size,hp:Math.round(G.Me.hp/G.Me.max*100),kills:Object.keys(G.M.k).length,panel:document.getElementById('start').hidden?'':document.getElementById('start').dataset.panel,cross:!document.getElementById('cross').hidden})});
+const run=s=>p.evaluate(s=>{for(let i=0;i<s*30;i++)GAME.advance(1/30)},s);
+await p.click('#bAi');await p.click('#bGo');await run(20);await p.mouse.move(600,300);
+await p.keyboard.down('Tab');await st();await p.shot('v24_live');await p.keyboard.up('Tab');
+await p.evaluate(()=>{GAME.M.t=.01});await run(1);console.log('end',await st());await p.shot('v24_end');
+await run(4);console.log('end+4',await st());await p.click('#bAgain');console.log('restart',await st());await run(5);console.log('+5',await st());
+await p.evaluate(()=>{GAME.M.t=.01});await run(1);await st();await run(15);console.log('timer out',await st());await p.shot('v24_menu');
+await p.click('#bAi');await p.click('#bGo');await run(5);console.log('new',await st());await p.evaluate(()=>{GAME.M.t=.01});await run(1);await st();await p.click('#bMenu');console.log('menu',await st());
+await p.click('#bAi');await p.click('#bGo');await run(4);await p.evaluate(()=>{GAME.M.t=.01});await run(1);await st();await p.keyboard.press('Enter');console.log('enter',await st());await b.close();

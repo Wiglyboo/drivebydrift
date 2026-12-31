@@ -1,0 +1,3 @@
+import {open} from './t.mjs';import fs from 'fs';const [b,p]=await open({});const [,,from,n,out]=process.argv;const R=[];if(process.env.T)await p.evaluate(t=>{for(const [k,c] of Object.entries(t)){const {gun,...r}=c;Object.assign(CARS[k],r);if(gun)Object.assign(CARS[k].gun,gun);Object.assign(VEHX[k],r)}},JSON.parse(process.env.T));const t0=Date.now();
+for(let i=+from;i<+from+ +n;i++){const r=await p.evaluate(([s,o])=>{try{return SIM(s,o)}catch(e){return {err:e.stack}}},[i,JSON.parse(process.env.O||'{}')]);if(r.err){console.log(r.err);break}R.push(r);}
+fs.writeFileSync(out,JSON.stringify(R));console.log(R.length,'fights',((Date.now()-t0)/1000).toFixed(0)+'s');await b.close();

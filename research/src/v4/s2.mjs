@@ -1,0 +1,10 @@
+import {open} from './t.mjs';const [b,p]=await open({viewport:{width:1280,height:800}});
+await p.sim(2);await p.shot('a0');await p.click('.garage [data-k=Rig]');await p.click('#paints [data-c=Olive]');await p.sim(1);await p.click('#bStart');
+const go=(x,z,yaw,n,s=1.5,k=['KeyW'])=>p.evaluate(([x,z,y])=>GAME.travelTo(x,z,y),[x,z,yaw]).then(()=>p.sim(s,k)).then(r=>{console.log(n,JSON.stringify(r));return p.shot(n)});
+const B=await p.evaluate(()=>GAME.BIOMES.map(b=>[b.X,b.Z]));
+await go(...B[1],.5,'a1',1.8);await p.evaluate(()=>{GAME.cam.view=1;GAME.Net.setKind('Interceptor');GAME.Net.setPaint('Black')});await go(...B[4],.5,'a2');
+await p.evaluate(()=>{GAME.Net.setKind('Buggy');GAME.Net.setPaint('Mustard')});await go(...B[3],2.5,'a3',1.6);
+await p.evaluate(()=>{GAME.Net.setKind('Brute');GAME.Net.setPaint('Teal')});await go(B[5][0],B[5][1]-130,0,'a4');
+await p.evaluate(()=>{GAME.Net.setKind('Scrapper');GAME.Net.setPaint('Rust');GAME.cam.view=0});const co=await p.evaluate(()=>{for(let r=2600;r>1000;r-=5){if(GAME.inland(-r*.8,r*.6)>12)return[-r*.8,r*.6]}});await go(...co,.9,'a5',2);
+await p.waitForTimeout(3000);await p.evaluate(()=>GAME.BigMap.show(true));await p.shot('a6');await p.evaluate(()=>GAME.BigMap.show(false));await p.click('#bPause');await p.shot('a7');
+await b.close();

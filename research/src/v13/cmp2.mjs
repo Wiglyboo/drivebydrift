@@ -1,0 +1,3 @@
+import {open} from './t.mjs';const [n,...w]=process.argv.slice(2);
+const [b,p]=await open({viewport:{width:900,height:600},deviceScaleFactor:1});await p.click('#bStart');
+for(const [k,site,dx,dz] of [['zone',3,20,-60],['road',3,0,-230],['shore',3,0,420]]){await p.evaluate(([i,dx,dz])=>{let s=9;Math.random=()=>(s=(s*16807)%2147483647)/2147483647;const G=GAME,c=G.SITES[i],l=Math.hypot(c.X,c.Z)||1;document.getElementById('hud').hidden=true;document.getElementById('labels').hidden=true;G.travelTo(c.X+c.X/l*dz+dx,c.Z+c.Z/l*dz,.4);for(const c of G.chunks)c;for(let q=0;q<40;q++)G.advance(1/60);G.scene.traverse(o=>{if(o.material?.uniforms?.uTime)o.material.uniforms.uTime.value=50})},[site,dx,dz]);await p.shot(k+n)}await b.close();

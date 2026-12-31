@@ -1,0 +1,1 @@
+import {open} from './t.mjs';const [b,p]=await open({viewport:{width:1280,height:720}});await p.click('.garage button[data-k=Brute]');await p.shot('v23_g');await p.click('[data-open=help]');await p.waitForTimeout(200);await p.shot('v23_help');await b.close();

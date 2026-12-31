@@ -1,0 +1,6 @@
+import {open} from './t.mjs';
+const run=async(n,v,o)=>{const [b,p]=await open({viewport:v,...o});if(o)await p.tap('#bStart');else await p.click('#bStart');
+console.log(n,await p.evaluate(()=>{const G=GAME,S=o=>JSON.stringify(o,(k,v)=>typeof v==='number'&&!isFinite(v)?String(v):v);const out=[];let bad=0;const chk=w=>{if(bad)return;for(const F of [G.Me,...G.Battle.bots.values()]){const T=F.T;for(const k of ['x','y','z','vx','vy','vz','yaw','speed','vF'])if(T[k]!==undefined&&!Number.isFinite(T[k])){bad=1;out.push(w,F.id,k,String(T[k]),'t',G.M.t,'ph',G.M.ph,'f',S(G.M.f));return}}};
+const go=(s,w)=>{for(let i=0;i<s*60&&!bad;i++){try{G.advance(1/60)}catch(e){out.push('THROW '+w+' '+i+' '+e.message,'truck',S([G.truck.x,G.truck.y,G.truck.z,G.truck.yaw]),S([...G.Battle.bots.values()].map(q=>[q.id,q.T.x,q.T.z,q.hp])));bad=1}chk(w+i)}};
+go(12,'a');G.Me.fx.safe=0;G.travelTo(G.M.f[0],G.M.f[1],1);let i=0;for(const q of G.Battle.bots.values()){i++;G.Battle.place(q,[G.M.f[0]+[14,-15,22,-24][i-1],G.M.f[1]+[34,30,50,48][i-1],i])}out.push('bots '+i);chk('placed');G.Me.slots=[3,5,11];go(10,'b');return out.join(' ')}));await b.close()};
+await Promise.all([run('desk',{width:1440,height:800}),run('phone',{width:390,height:844},{hasTouch:true,isMobile:true})]);

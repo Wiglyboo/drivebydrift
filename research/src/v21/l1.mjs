@@ -1,0 +1,13 @@
+import {open} from './t.mjs';
+const go=(p,s)=>p.evaluate(s=>{for(let i=0;i<s*60;i++)GAME.advance(1/60);GAME.Net.placeLabels();GAME.Hud.cross()},s);
+const S=async(n,v,o)=>{const [b,p]=await open({viewport:v,...o});await go(p,.3);await p.shot(n+'1');await p.click('#bFriends');await p.fill('#code','ab');await p.click('#bJoin');await p.shot(n+'2');await p.click('#bBack');
+await p.click('#bAi');await go(p,.3);await p.shot(n+'3');await p.click('#bLeave');
+await p.evaluate(()=>{const G=GAME,N=G.Net;N.connect=async function(){this.status='on';this.id='me00';this.born=5;this.key=null;};});
+const add=(k)=>p.evaluate(k=>{const N=GAME.Net;['Asha','Bruno','Cleo the Great','Dev'].slice(0,k).forEach((n,i)=>{const q=N.player('f'+i);Object.assign(q,{met:true,name:n,mode:'lobby',born:i,paint:['Rust','Teal','Blue','Black'][i],kind:['Rig','Bus','Buggy','Hearse'][i],alive:1e12})})},k);
+await p.click('#bPublic');await add(4);await go(p,3);await p.shot(n+'4');await p.click('#bLeave');
+await p.click('#bFriends');await p.click('#bMake');await go(p,.1);await p.waitForTimeout(700);await add(2);await go(p,.4);await p.shot(n+'5');console.log(n,await p.evaluate(()=>location.hash+' '+GAME.Net.link()));
+await p.evaluate(()=>{const M=GAME.M;Object.assign(M,{ph:'fight',i:1,t:33,f:[0,0]});for(const q of GAME.Net.players.values()){q.mode='play';q.live=true}GAME.Battle.host='f0'});await go(p,.4);await p.shot(n+'6');await p.click('#bLeave');
+await p.click('#bAi');await p.click('#oLevel button:nth-child(3)');await p.click('#oCount button:nth-child(4)');await p.click('#oMode button:nth-child(2)'),await p.click('#bGo');await go(p,12);await p.evaluate(()=>{const M=GAME.M;M.k={bot1:3,solo:1};M.x={bot2:2,solo:1};M.s={bot1:210.4,solo:120,bot3:60};M.h='bot1';GAME.BigMap.show(true)});await go(p,.3);await p.waitForTimeout(400);await p.shot(n+'7');
+console.log(n,await p.evaluate(()=>[GAME.Battle.bots.size,GAME.CONFIG.battle.botSkill,GAME.CONFIG.guns.botDamage].join()));await b.close()};
+const W={d:()=>S('ld',{width:1440,height:800}),l:()=>S('ll',{width:844,height:390},{hasTouch:true,isMobile:true}),p:()=>S('lp',{width:390,height:844},{hasTouch:true,isMobile:true})};
+await Promise.all([...process.argv[2]].map(k=>W[k]()));

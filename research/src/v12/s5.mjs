@@ -1,0 +1,5 @@
+import {open} from './t.mjs';const [b,p]=await open({viewport:{width:900,height:900}});await p.click('#bStart');
+const go=(i,f)=>p.evaluate(([i,f])=>{const G=GAME,c=G.SITES[i];if(!f){document.getElementById('hud').hidden=true;G.travelTo(c.X,c.Z,0);for(let q=0;q<121;q++)G.advance(1/60);G.truck.x=c.X;G.truck.z=c.Z}const C=G.camera;C.position.set(c.X,430,c.Z-150);C.lookAt(c.X,0,c.Z);C.updateMatrixWorld();G.scene.fog.near=5000;G.scene.fog.far=6000;
+if(f===1){const seen=[];G.scene.children.forEach(o=>{if(o.isMesh&&o.visible&&!G.chunks.some(c=>c.sand===o||c.water===o)&&!o.isInstancedMesh)seen.push([o.geometry.type,o.position.x|0,o.position.y|0,o.position.z|0,o.scale.x|0,o.material.type,o.material.color?.getHexString?.()].join())});return seen.join(' | ')}
+if(f===2)G.renderer.shadowMap.enabled=false,G.scene.traverse(o=>{if(o.isLight)o.castShadow=false;});if(f===3)for(const c of G.chunks)c.water.visible=false;return ''},[i,f]);
+for(const i of [0,1,2]){await go(i,0);await p.shot('q'+i)}console.log(await go(2,1));await go(2,3);await p.shot('q3');await go(2,2);await p.shot('q4');await b.close();

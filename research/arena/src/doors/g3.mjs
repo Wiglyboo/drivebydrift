@@ -1,0 +1,6 @@
+import {open} from '/tmp/w/v23/t.mjs';const [b,p]=await open({viewport:{width:800,height:450}});await p.waitForTimeout(300);
+console.log(await p.evaluate(()=>{const G=GAME,bots=[...G.Battle.bots.values()];let inG=0,hid=0,n=0,wr=0,was={};const t=performance.now();const sh=G.Battle;let bad=0;
+for(let i=0;i<60*150;i++){G.advance(1/60);if(i%6===0)for(const F of bots){n++;if(!isFinite(F.T.x))bad++;if(F.dead&&!was[F.id])wr++;was[F.id]=F.dead;if(!F.dead&&G.Grass.at(F.T.x,F.T.z)){inG++;if(G.Grass.hides(F,G.Me.T))hid++}}}
+const ms=(performance.now()-t)/9000;return `150 s: wrecks ${wr}, in grass ${(inG/n*100).toFixed(1)}%, hidden ${(hid/n*100).toFixed(1)}%, bad ${bad}, ${ms.toFixed(2)} ms/step`}));
+console.log(await p.evaluate(()=>{const G=GAME,R=G.renderer,gl=R.getContext(),px=new Uint8Array(4),c=G.camera,L=G.Grass.list,o=[];const run=on=>{L.forEach(q=>q.mesh.visible=q.soil.visible=on);const t=performance.now();for(let i=0;i<3;i++){R.render(G.scene||c.parent,c);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px)}return ((performance.now()-t)/3).toFixed(0)};if(!G.scene)return 'no scene';run(true);return 'ms without/with '+run(false)+'/'+run(true)+' again '+run(false)+'/'+run(true)+' calls '+R.info.render.calls+' tris '+R.info.render.triangles}));
+await b.close();

@@ -1,0 +1,12 @@
+load ms 8052
+Pickup      level: 100.0% of real hits count, 9.4% extra | from above: 100.0% of real hits count, 11.9% extra
+Rig         level: 100.0% of real hits count, 12.1% extra | from above: 99.5% of real hits count, 8.8% extra
+Brute       level: 100.0% of real hits count, 9.5% extra | from above: 100.0% of real hits count, 13.8% extra
+Camper      level: 99.8% of real hits count, 8.2% extra | from above: 99.9% of real hits count, 8.4% extra
+Bus         level: 100.0% of real hits count, 8.6% extra | from above: 99.8% of real hits count, 8.1% extra
+Interceptor level: 100.0% of real hits count, 13.4% extra | from above: 99.7% of real hits count, 10.3% extra
+Scrapper    level: 99.6% of real hits count, 7.7% extra | from above: 99.9% of real hits count, 10.0% extra
+Rally       level: 100.0% of real hits count, 12.7% extra | from above: 100.0% of real hits count, 10.8% extra
+Hotrod      level: 99.6% of real hits count, 11.2% extra | from above: 99.9% of real hits count, 15.5% extra
+Hearse      level: 100.0% of real hits count, 9.9% extra | from above: 99.9% of real hits count, 10.7% extra
+Buggy       level: 100.0% of real hits count, 18.9% extra | from above: 100.0% of real hits count, 19.5% extra

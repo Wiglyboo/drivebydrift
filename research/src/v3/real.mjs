@@ -1,0 +1,10 @@
+import {chromium} from 'playwright';import http from 'http';import fs from 'fs';
+const html=fs.readFileSync('/home/user/drivebydrift/index.html');http.createServer((q,r)=>{r.setHeader('content-type','text/html');r.end(html)}).listen(7833);
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const room='#verify-'+Math.random().toString(36).slice(2,10);
+const mk=async n=>{const c=await b.newContext({viewport:{width:760,height:480}}),p=await c.newPage();await p.addInitScript(()=>localStorage.setItem('dune-tide:quality','"Low"'));p.on('pageerror',e=>console.log(n,'ERR',e.message));p.on('console',m=>{if(/WebSocket|Relay|Direct/.test(m.text()))console.log(n,m.text().slice(0,200))});
+ await p.route(/jsdelivr/,r=>r.fulfill({path:'/tmp/w/node_modules/three/build/three.module.min.js',contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}}));await p.goto('http://localhost:7833/'+room);await p.waitForFunction(()=>window.GAME,null,{polling:100});await p.fill('#name',n);await p.click('#bStart');return p};
+const P=await mk('Asha'),Q=await mk('Bruno');const t=Date.now();
+await P.waitForFunction(()=>GAME.Net.friends().length,null,{timeout:25000,polling:50}).then(()=>console.log('met after',Date.now()-t,'ms'),()=>console.log('NOT met'));await P.waitForTimeout(6000);
+for(const p of [P,Q])console.log(await p.evaluate(()=>JSON.stringify({s:GAME.Net.status,brokers:GAME.Net.brokers.map(b=>[new URL(b.url).host,b.up,b.tries]),players:[...GAME.Net.players.values()].map(q=>[q.name,q.live,q.direct,[...q.heard.keys()].map(b=>new URL(b.url).host)])})));
+await P.close();process.exit();

@@ -1,0 +1,9 @@
+import {open} from './t.mjs';
+const run=async(mode,file)=>{process.env.H='';const [b,p]=await open({viewport:{width:1440,height:810}});await p.click('#bAi');if(mode==='pit')await p.click('#oMode button:nth-child(2)');await p.click('#bGo');
+const r=await p.evaluate(async mode=>{const G=GAME,T=G.truck,adv=n=>{for(let i=0;i<n;i++)G.advance(1/60)};adv(520);G.Battle.hurt=()=>{};const go=v=>{G.keys.clear();const q=mode==='pit'?[G.PIT.X-20,G.PIT.Z-90,1.75]:G.lapAt(.965*G.LAP.len,12);if(mode!=='pit')G.Me.prog=.965*G.LAP.len;G.travelTo(q[0],q[1],q[2]);T.vx=Math.sin(q[2])*v;T.vz=Math.cos(q[2])*v;G.keys.add('KeyW');adv(6)};
+go(30);const y0=T.yaw;G.keys.add('KeyA');let pk=0;for(let i=0;i<40;i++){adv(1);pk=Math.max(pk,T.yawRate);if(!T.grounded)window.fl=(window.fl||0)+1}const slip=T.slip;G.keys.delete('KeyA');let tail=0;for(let i=0;i<60;i++){adv(1);if(Math.abs(T.yawRate)>.1)tail=i/60}return {air:T.airTime,flown:window.fl,mode:G.M.g,view:G.CONFIG.camera.views[G.cam.view].name,help:G.Help.on,peakYaw:+(pk*57.3).toFixed(0),slip:+(slip*57.3).toFixed(0),tail:+tail.toFixed(2)}},mode);console.log(JSON.stringify(r));
+if(mode==='pit'){await p.mouse.move(900,300);const go=(x,z,w,n)=>p.evaluate(([x,z,w,n])=>{const G=GAME;G.Battle.place(G.Me,[G.PIT.X+x,G.PIT.Z+z,w]);G.keys.clear();G.keys.add('KeyW');for(let i=0;i<n;i++)G.advance(1/30)},[x,z,w,n]);await go(-70,-60,.8,110);await p.shot('d1');await go(108,0,-1.57,25);await p.shot('d2');
+ await p.keyboard.press('KeyC');console.log('after C',await p.evaluate(()=>[GAME.cam.view,localStorage['dune-tide:cameraArena'],localStorage['dune-tide:camera']||null].join()));
+ console.log('back in the race',await p.evaluate(()=>{const G=GAME;G.M.ph='lobby';G.Lobby.garage();G.advance(1/30);G.Lobby.game='lap';G.Lobby.start();for(let i=0;i<9;i++)G.advance(1/30);return G.M.g+' '+G.CONFIG.camera.views[G.cam.view].name}))}
+await b.close()};
+await Promise.all([run('pit'),run('lap')]);

@@ -1,0 +1,5 @@
+import {open} from './t.mjs';const [b,p]=await open({viewport:{width:1280,height:800}});await p.click('#bAi');await p.click('#oMode button:nth-child(1)');await p.click('#bGo');
+console.log(await p.evaluate(()=>{const G=GAME,L=G.Battle,U=G.Guns,st={};const s=F=>st[F.name+' '+F.kind]??={shots:0,hits:0,trig:0,lock:0,foe:0,far:0,n:0,mis:0};G.G$.botDamage=1;
+const os=U.shot;U.shot=function(F,...a){if(F.local)s(F).shots++;return os.call(this,F,...a)};const oc=U.score;U.score=function(q,...a){s(q.F).hits++;return oc.call(this,q,...a)};
+for(let i=0;i<30*120;i++){G.advance(1/30);for(const F of L.bots.values()){if(F.dead||G.M.ph!=='fight')continue;const q=s(F);q.n++;const O=F.mind.foe;if(F.trigger)q.trig++;if(F.lock[0])q.lock++;if(O){q.foe++;q.far+=Math.hypot(O.T.x-F.T.x,O.T.z-F.T.z);const [x,z]=U.lead(F,O);const e=Math.atan2(x-F.T.x,z-F.T.z)-F.gy;q.mis+=Math.abs(Math.atan2(Math.sin(e),Math.cos(e)))}}}
+return Object.entries(st).map(([k,q])=>k+' shots '+q.shots+' hit '+(q.hits/q.shots*100|0)+'% trigger '+(q.trig/q.n*100|0)+'% locked '+(q.lock/q.n*100|0)+'% foe '+(q.foe/q.n*100|0)+'% far '+(q.far/q.foe|0)+' off '+(q.mis/q.foe).toFixed(3)).join('\n')}));await b.close();

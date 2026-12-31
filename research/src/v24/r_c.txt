@@ -1,0 +1,5 @@
+B 42.8 TIMEOUT Asha [Function (anonymous)] {"who":"Asha","mode":"title","panel":"public","room":"public#1","seen":2,"lead":"Asha","host":"Asha","ph":"lobby0","t":0.2,"f":null,"bots":0,"live":0,"wait":false,"go":false,"small":"Arena, 4 minutes. Starts by itself, and AI drivers take the empty places."}
+B 48.7 5 public Asha | fight | n1 | 238.5 | play | public | HOST | 
+B 48.7 5 public Bruno | fight | n1 | 238.5 | play | public |  | 
+B 54.7 5 public again Asha | fight | n2 | 239.9 | play | public | HOST | Restarting in 8. 1 of 2 drivers ready
+B 54.7 5 public again Bruno | fight | n2 | 239.9 | play | public |  | Restarting in 8. 2 of 2 drivers ready

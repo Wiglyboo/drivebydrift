@@ -1,0 +1,8 @@
+import {open} from '/tmp/w/v23/t.mjs';const [b,p]=await open({viewport:{width:1000,height:700}});await p.waitForTimeout(300);
+for(const k of process.argv.slice(2)){console.log(await p.evaluate(async k=>{const G=GAME,L=G.Lab,run=s=>{for(let i=0;i<s*60;i++)G.advance(1/60)};document.querySelector(`#labCars [data-k=${k}]`).click();L.home();run(1);const out=[k];
+ const aimAt=i=>{G.Guns.aimMe=function(){if(typeof i==='number'){const O=[...G.Battle.bots.values()].find(b=>b.name.startsWith(i+' m'));this.lockOn=O&&!O.dead?O:null;if(O)this.point(G.Me,O.T.x,O.T.z)}else{this.lockOn=null;const a=G.truck.yaw+i[0]*Math.PI/180;this.point(G.Me,G.truck.x+Math.sin(a)*30,G.truck.z+Math.cos(a)*30)}}};
+ for(const [s,key] of [[0,'Mouse0'],[1,'Mouse2']]){const V=s?G.VEH[k].gun2:G.VEH[k].gun,S=()=>s?G.two(G.Me):G.Me;const tgt=V.kind==='lob'||V.range>60?50:V.range>35?30:15;aimAt(tgt);run(1.5);L.clear();let hot=0,cold=0;G.keys.add(key);const t0=G.now();for(let i=0;i<60*14;i++){G.advance(1/60);const l=S().lock[0];if(l&&!hot)hot=G.now()-t0;if(hot&&!l&&!cold)cold=G.now()-t0-hot;if(cold)break}G.keys.delete(key);run(4);
+ out.push(`  ${V.name} @${tgt}: shots ${L.shotsN[s]} hits ${L.hits[s]} dmg ${L.sum[s].toFixed(0)} hot after ${hot.toFixed(1)} s, cooled ${cold.toFixed(1)}; other slot dmg ${L.sum[1-s].toFixed(0)}`);L.home();run(.5);
+ const ang=[];for(const a of [80,100,130,150,180]){aimAt([a]);run(1.2);S().heat[0]=0;S().lock[0]=0;S().next[0]=0;L.clear();G.keys.add(key);run(.5);G.keys.delete(key);ang.push(a+':'+(L.shotsN[s]?'fires':'no'))}out.push('     '+ang.join(' '));run(2);L.home()}
+ return out.join('\n')},k))}
+await b.close();

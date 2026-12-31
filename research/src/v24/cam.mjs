@@ -1,0 +1,6 @@
+import {open} from '../v23/t.mjs';const [b,p]=await open({viewport:{width:1280,height:720}});const pre=process.argv[2];
+if(pre==='new'){await p.click('[data-open=settings]');await p.evaluate(()=>GAME.renderer.render(GAME.scene,GAME.camera));await p.screenshot({path:'/tmp/w/v24_cam_set.png'});console.log(await p.evaluate(()=>document.getElementById('oView').innerText));await p.click('#oView button:nth-child(1)');await p.click('#settings [data-close]')}else await p.evaluate(()=>{for(const k of ['camera','cameraArena'])localStorage.setItem('dune-tide:'+k,'0')});
+await p.click('#bAi');await p.click('#bGo');
+await p.evaluate(()=>{const G=GAME;for(let i=0;i<60*3;i++)G.advance(1/60);if(document.title&&G.cam)G.cam.view=0});
+for(const k of ['Pickup','Rig']){await p.evaluate(k=>{const G=GAME;G.Net.setKind(k);G.keys.add('KeyW');for(let i=0;i<110;i++)G.advance(1/60)},k);await p.waitForTimeout(1200);await p.shot('v24_cam_'+pre+'_'+k)}
+await p.evaluate(()=>{const G=GAME,C=G.camera,P=G.PIT;C.position.set(P.X,330,P.Z+1);C.fov=60;C.updateProjectionMatrix();C.lookAt(P.X,0,P.Z);C.updateMatrixWorld();G.scene.fog.far=9e3;G.scene.fog.near=8e3;G.cull=null;G.renderer.render(G.scene,C)});await p.screenshot({path:'/tmp/w/v24_cam_'+pre+'_top.png'});await b.close()

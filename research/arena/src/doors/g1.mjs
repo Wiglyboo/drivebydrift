@@ -1,0 +1,8 @@
+import {open} from '/tmp/w/v23/t.mjs';const [b,p]=await open({viewport:{width:1280,height:720}});await p.waitForTimeout(300);
+console.log(await p.evaluate(()=>{const G=GAME;for(let i=0;i<260;i++)G.advance(1/60);const L=G.Grass.list;window.put=(F,x,z,yaw)=>{const T=F.T;Object.assign(T,{x,z,yaw,vx:0,vz:0,vy:0,yawRate:0,door:-1,flip:0,barrel:0,pitch:0,roll:0});T.groundY=T.y=T.fly=G.gy(x,z);F.fx.safe=0};window.show=()=>{const R=G.renderer,r=R.render;R.render=()=>{};for(let i=0;i<60;i++)window.__f(performance.now()+i*17);R.render=r;window.__f(performance.now()+1100)};return L.length+' patches, tufts '+L.reduce((a,q)=>a+q.n,0)+' tris '+L.reduce((a,q)=>a+q.n*q.mesh.geometry.attributes.position.count/3,0)+'\n'+L.map(q=>{const l=G.lane(q.x+690,q.z-400);return Math.hypot(q.x+690,q.z-400).toFixed(0)+'m/'+(((Math.atan2(q.x+690,q.z-400)*57.3)+360)%360).toFixed(0)}).join(' ')}));
+const scene=async(n,f)=>{console.log(n,await p.evaluate(f));await p.shot(n)};
+await scene('g0',()=>{const G=GAME,q=G.Grass.list[5],B=[...G.Battle.bots.values()];G.cam.view=0;put(G.Me,q.x-34,q.z,1.57);G.cam.init=false;put(B[0],q.x,q.z,.4);put(B[1],q.x-6,q.z+q.rz+7,.4);for(const b of B)b.firedAt=[-9],b.lostAt=-9;show();return [G.Grass.hides(B[0],G.truck),G.Grass.hides(B[1],G.truck),B[0].label?.hidden,B[1].label?.hidden].join()});
+await scene('g1',()=>{const G=GAME,q=G.Grass.list[5];put(G.Me,q.x,q.z,1.57);G.cam.init=false;show();return 'me in the grass'});
+await scene('g2',()=>{const G=GAME;G.cam.view=1;G.cam.init=false;show();return 'drone'});
+await scene('g3',()=>{const G=GAME,c=G.camera;c.position.set(-690,150,400-60);c.lookAt(-690,12,400);c.updateMatrixWorld();G.Grass.list.forEach(q=>q.mesh.visible=q.soil.visible=true);return 'above'});
+await b.close();

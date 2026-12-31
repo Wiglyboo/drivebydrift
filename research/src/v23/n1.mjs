@@ -1,0 +1,11 @@
+import {open} from './t.mjs';const [b,p]=await open({viewport:{width:1440,height:850}});await p.click('#bAi');await p.click('#bGo');
+await p.evaluate(()=>{const G=GAME,B=G.Battle,M=G.M,T=G.truck;window.fr=()=>{const w=window.__f;G.Net.placeLabels();G.Hud.cross()};for(let i=0;i<200;i++)G.advance(1/60);const bots=[...B.bots.values()];window.by=k=>bots.find(q=>q.kind===k);G.Bot.step=()=>{};G.Guns.bot=q=>{q.trigger=null};
+window.put=(F,x,z,yaw)=>{const t=F.T;Object.assign(t,{x:G.PIT.X+x,z:G.PIT.Z+z,yaw,vx:0,vz:0,vy:0});t.y=t.fly=t.groundY=G.groundAt(t.x,t.z);F.fx.safe=0;F.hp=F.max;F.dead=false};
+put(G.Me,-10,60,Math.PI/2);put(by('Interceptor'),6,60,.5);put(by('Hotrod'),4,70,.5);put(by('Brute'),14,52,2);put(by('Rig'),18,64,2);put(by('Hearse'),-30,58,2);put(by('Scrapper'),12,72,1);put(by('Bus'),30,50,1);G.cam.view=0;G.cam.init=false;for(let i=0;i<60;i++){M.t=200;G.Me.fx.safe=0;G.advance(1/60)}});
+await p.mouse.move(800,420);
+await p.evaluate(()=>{const G=GAME,B=G.Battle;for(let i=0;i<4;i++)G.Hazard.pour(by('Hotrod'),G.PIT.X+0+i*2.2,G.PIT.Z+54+i*.5);B.cast(by('Interceptor'),8,1);G.Hazard.stick(by('Brute'),G.Me,.4,1.9,-.6);B.cast(G.Me,8,1);G.Hazard.ignite(by('Scrapper'),by('Hotrod'),4);B.hurt(by('Hearse'),37,G.Me.id,'gun');B.hurt(G.Me,60,'bot1','gun');G.Me.slots=[8];for(let i=0;i<50;i++){G.M.t=200;G.advance(1/60)};B.hurt(by('Interceptor'),44,G.Me.id,'gun');G.advance(1/60);fr()});await p.shot('v23_n0');
+
+for(const view of [0,1,2]){await p.evaluate(v=>{const G=GAME;G.cam.view=v;G.cam.init=false;for(let i=0;i<40;i++){G.M.t=200;G.advance(1/60)}fr()},view);
+console.log('view',view,JSON.stringify(await p.evaluate(()=>{const G=GAME,V=new G.camera.position.constructor(),r={};for(const F of G.Battle.fighters()){if(F===G.Me||F.label.hidden||F.label.classList.contains('edge'))continue;const L=F.label.getBoundingClientRect();let n=0,own=0;for(let x=.05;x<1;x+=.1)for(let y=.05;y<1;y+=.1){G.Guns.seen=true;G.Guns.mouse=[L.left+L.width*x,L.top+L.height*y];G.Guns.aimMe();n++;if(G.Guns.lockOn===F)own++}
+V.set(F.T.x,F.T.y+1,F.T.z).project(G.camera);G.Guns.mouse=[(V.x+1)/2*innerWidth,(1-V.y)/2*innerHeight];G.Guns.aimMe();r[F.kind]={nameLocks:own+'/'+n,carLocks:G.Guns.lockOn===F,size:[L.width|0,L.height|0],off:Math.round(Math.hypot(F.T.x-G.Me.T.x,F.T.z-G.Me.T.z))+'m'}}return r})));if(view)await p.shot('v23_n'+view)}
+await b.close();

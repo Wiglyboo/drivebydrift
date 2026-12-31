@@ -1,0 +1,23 @@
+import {chromium} from 'playwright';import {relay} from './relay.mjs';import http from 'http';import fs from 'fs';
+const R=relay(7811);const html=fs.readFileSync('mp.html','utf8').replace('relays: [], ',"relays: ['ws://127.0.0.1:7811'], ");
+const srv=http.createServer((q,r)=>{r.setHeader('content-type','text/html');r.end(html)}).listen(7812);
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-features=WebRtcHideLocalIpsWithMdns','--allow-loopback-in-peer-connection']});
+const mk=async(n,hash='')=>{const c=await b.newContext({viewport:{width:900,height:560},permissions:['clipboard-read','clipboard-write']}),p=await c.newPage();
+ p.on('pageerror',e=>console.log(n,'ERR',e.stack.slice(0,600)));p.on('console',m=>{if(['warning','error'].includes(m.type())&&!/GPU|WebGL/.test(m.text()))console.log(n,m.text().slice(0,300))});
+ await p.route(/jsdelivr/,r=>r.fulfill({path:'node_modules/three/build/three.module.min.js',contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}}));
+ await p.goto('http://localhost:7812/'+hash);await p.waitForFunction(()=>window.GAME,null,{polling:100});await p.evaluate(()=>GAME.CONFIG.quality.High.shadows=0);await p.click('#bQual2');await p.click('#bQual2');await p.fill('#name',n);await p.keyboard.press('Tab');return p};
+const A=await mk('Asha'),B=await mk('Bruno');await B.click('#paints [data-c=Coral]');
+const seen=p=>p.evaluate(()=>[GAME.Net.status,document.getElementById('netText').textContent,[...GAME.Net.players.values()].map(q=>[q.name,q.paint,q.live])]);
+const t0=Date.now();try{await A.waitForFunction(()=>GAME.Net.players.size>0,null,{timeout:25000,polling:100})}catch{};console.log('connect ms',Date.now()-t0,await seen(A),await seen(B),'relay events',R.count());
+await A.screenshot({path:'n0.png'});
+await A.click('#bStart');await A.keyboard.down('KeyW');await A.waitForTimeout(4000);console.log('B title:',await seen(B));
+await B.click('#bStart');await B.keyboard.down('KeyW');await B.waitForTimeout(2500);
+const pos=await Promise.all([A,B].map(p=>p.evaluate(()=>{const G=GAME,q=[...G.Net.players.values()][0];return {me:[G.truck.x,G.truck.z+G.originZ].map(Math.round),them:q&&[q.T.x,q.T.z+G.originZ].map(Math.round),label:q&&!q.label.hidden,list:document.getElementById('list').textContent}})));console.log(JSON.stringify(pos));
+await A.screenshot({path:'n1.png'});await B.screenshot({path:'n2.png'});
+await A.keyboard.up('KeyW');await A.keyboard.press('KeyP');await A.waitForTimeout(1500);console.log('paused seen',await B.evaluate(()=>[...GAME.Net.players.values()][0].paused));
+await B.click('#bInvite');await B.waitForTimeout(200);console.log('clip',await B.evaluate(()=>navigator.clipboard.readText()));
+// private world separation
+const C=await mk('Cleo','#abcd1234');await C.waitForTimeout(3000);console.log('C private',await seen(C));
+await C.click('#bPrivate');await C.waitForFunction(()=>GAME.Net.players.size>=2,null,{timeout:20000,polling:100}).catch(()=>{});console.log('C open',await seen(C));
+await A.context().close();await B.waitForTimeout(6000);console.log('after A closes',await seen(B));
+await b.close();process.exit();

@@ -1,0 +1,10 @@
+import {open} from './t.mjs';const [b,p]=await open({viewport:{width:1280,height:800}});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>/error|warn/i.test(m.type())&&console.log(m.text().slice(0,300)));
+await p.click('#bAi');await p.click('#oMode button:nth-child(2)');await p.click('#bGo');
+const shot=n=>p.shot('a_'+n);
+await shot('0');
+const put=(x,z,w,v)=>p.evaluate(([x,z,w,v])=>{const G=GAME;G.M.ph='fight';G.M.t=200;const q=G.truck;G.Battle.place(G.Me,[G.PIT.X+x,G.PIT.Z+z,w]);for(let i=0;i<45;i++)G.advance(1/30)},[x,z,w,v]);
+await put(0,-60,0);await shot('1');await put(20,100,Math.PI);await shot('2');await put(109,0,-Math.PI/2);await shot('3');
+await p.evaluate(()=>{GAME.keys.add('KeyW')});await put(-60,-20,1);await shot('4');
+await p.evaluate(()=>{for(let i=0;i<60;i++)GAME.advance(1/30)});await shot('5');
+console.log(JSON.stringify(await p.evaluate(()=>{const G=GAME;return {y:[0,30,60,100,113].map(r=>+(G.PIT.H-0).toFixed(2)),n:G.Pit.crowd.reduce((a,m)=>a+m.count,0),tris:G.Pit.parts.children.map(g=>g.children[0]?.geometry.attributes.position.count/3|0)}})));
+await b.close();

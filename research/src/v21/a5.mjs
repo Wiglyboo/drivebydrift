@@ -1,0 +1,2 @@
+import {open} from './t.mjs';const [b,p]=await open({});await p.click('#bAi');await p.click('#oMode button:nth-child(2)');await p.click('#bGo');
+console.log(await p.evaluate(()=>{const G=GAME,L=G.Battle,M=G.M;for(let i=0;i<300;i++)G.advance(1/30);const F=L.fighters();M.k={};M.x={};M.k[F[2].id]=M.k[F[5].id]=2;M.ph='end';M.w=F[5].id;const a=L.table()[0]===F[5];M.w=F[2].id;return 'winner on top '+a+' '+(L.table()[0]===F[2])}));await b.close();

@@ -1,0 +1,7 @@
+import json,sys
+R=[r for f in sys.argv[1:] for r in json.load(open(f))]; n=len(R); K=list(R[0]['cars']); m=lambda k,f:sum(f(r['cars'][k]) for r in R)/n
+print(n,'fights; lead changes %.1f; bounties paid %.1f worth %.0f; '%(sum(r['log']['changes'] for r in R)/n,sum(len(r['log']['paid']) for r in R)/n,sum(sum(r['log']['paid']) for r in R)/max(1,sum(len(r['log']['paid']) for r in R))),end='')
+w=[max(r['cars'],key=lambda k:r['cars'][k]['score']) for r in R]
+print('leader at 1,2,3,4 min wins',[round(100*sum(max(r['log']['line'][i],key=r['log']['line'][i].get)==x for r,x in zip(R,w))/n) for i in (1,3,5,7)],end='')
+g=[sorted((c['score'] for c in r['cars'].values()),reverse=True) for r in R]; print(' win score %.0f 2nd %.0f last %.0f, close(<150) %d%%'%(sum(x[0] for x in g)/n,sum(x[1] for x in g)/n,sum(x[-1] for x in g)/n,100*sum(x[0]-x[1]<150 for x in g)/n))
+for k in sorted(K,key=lambda k:-m(k,lambda v:v['score'])): print('%-12s score %4d place %.1f win %4.1f%% k %4.1f d %4.1f dmg %4d take %4d bnty %3d (%.1f won, %.1f lost) lead %3ds gun %4d ram %3d shv %3d acc %2d%% life %d'%(k,m(k,lambda v:v['score']),m(k,lambda v:v['place']),100*m(k,lambda v:v['place']==1),m(k,lambda v:v['kills']),m(k,lambda v:v['deaths']),m(k,lambda v:v['pDamage']),m(k,lambda v:v['pTake']),m(k,lambda v:v['pBounty']),m(k,lambda v:v['bounties']),m(k,lambda v:v['claimed']),m(k,lambda v:v['lead']),m(k,lambda v:v['gun']),m(k,lambda v:v['ram']),m(k,lambda v:v['shove']),100*sum(r['cars'][k]['hits'] for r in R)/sum(r['cars'][k]['shots'] for r in R),m(k,lambda v:v['life'])))

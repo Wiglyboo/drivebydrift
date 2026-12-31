@@ -1,0 +1,11 @@
+import {open} from './t.mjs';
+const go=(p,s)=>p.evaluate(s=>{for(let i=0;i<s*60;i++)GAME.advance(1/60);GAME.Net.placeLabels();GAME.Net.placeLabels();GAME.Hud.cross()},s);
+const S=async(n,v,o)=>{const [b,p]=await open({viewport:v,...o});await go(p,.3);await p.waitForTimeout(150);await p.shot(n+'t');
+if(!o){await p.click('[data-open=settings]');await p.waitForTimeout(100);await p.screenshot({path:`/tmp/w/${n}s.png`});await p.click('#settings [data-close]');await p.click('[data-open=help]');await p.screenshot({path:`/tmp/w/${n}h.png`});await p.keyboard.press('Escape');await p.keyboard.press('ArrowRight');await go(p,.1);await p.shot(n+'t2');await p.keyboard.press('ArrowLeft')}
+if(o)(await p.tap('#bAi'),await p.tap('#oMode button:nth-child(2)'),await p.tap('#bGo'));else (await p.click('#bAi'),await p.click('#oMode button:nth-child(2)'),await p.click('#bGo'));await go(p,12);await p.evaluate(()=>{const G=GAME,M=G.M;G.Me.fx.safe=0;G.travelTo(M.f[0],M.f[1],1);let i=0;for(const q of G.Battle.bots.values()){G.Battle.place(q,[M.f[0]+[14,-15,22,-24,40][i],M.f[1]+[34,30,50,48,20][i],i]);i++}G.Me.slots=[1,5];M.k={bot1:3,bot2:1};G.Battle.hunt()});if(!o){await p.mouse.move(v.width*.45,v.height*.4)}await go(p,1);await p.evaluate(()=>{GAME.keys.add('KeyW');GAME.keys.add('ShiftLeft')});await go(p,1.2);await p.waitForTimeout(250);await p.shot(n+'p');
+await p.evaluate(()=>{const G=GAME;G.keys.clear();G.Me.fx.safe=0;G.Battle.hurt(G.Me,999,'bot1','gun')});await go(p,.8);await p.waitForTimeout(200);if(!o)await p.shot(n+'x');await go(p,2);await p.waitForTimeout(200);await p.shot(n+'w');
+await p.evaluate(()=>{GAME.M.ph='fight';GAME.M.i=4;GAME.M.t=.05});await go(p,1);await p.waitForTimeout(200);await p.shot(n+'e');
+await p.evaluate(()=>document.getElementById('bPause').click());await p.waitForTimeout(100);await p.shot(n+'z');
+if(!o){await p.keyboard.press('Escape');await p.evaluate(()=>{GAME.M.t=.05});await go(p,1);await p.keyboard.press('Tab');await go(p,.2);await p.waitForTimeout(100);await p.shot(n+'m')}await b.close()};
+const W={d:()=>S('ud',{width:1440,height:800}),l:()=>S('ul',{width:844,height:390},{hasTouch:true,isMobile:true}),p:()=>S('up',{width:390,height:844},{hasTouch:true,isMobile:true}),b:()=>S('ub',{width:1920,height:1000}),s:()=>S('us',{width:1180,height:680})};
+await Promise.all([...process.argv[2]].map(k=>W[k]()));

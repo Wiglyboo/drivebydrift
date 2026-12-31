@@ -1,0 +1,6 @@
+import {open} from './t.mjs';   // real render loop cost and draw calls on a busy scene; title and pause screens
+const [b,p]=await open({viewport:{width:1280,height:800}});await p.sim(2);await p.shot('g1');await p.click('#bStart');await p.sim(1);
+const T=['Pickup','Rig','Brute','Interceptor','Scrapper','Buggy'];
+console.log(await p.evaluate(()=>{const G=GAME,L=G.Battle;G.Bot.step=()=>{};G.M.t=300;const c=G.CAMPS[2];G.travelTo(c.X,c.Z-55,0);let i=0;for(const q of L.bots.values()){L.place(q,[G.truck.x+[7,-8,3,-3][i],G.truck.z+[14,18,28,8][i],i]);q.slots=[[4,7,2],[5,3,0],[9,10,3],[1,6,8]][i];q.sel=i%2;q.fx.safe=0;i++}for(let j=0;j<20;j++)G.advance(1/60);const a=[...L.bots.values()];a[0].hp=60;L.use(a[0],1);for(let j=0;j<20;j++)G.advance(1/60);a[1].slots=[5,3,0];L.use(a[1],1);for(let j=0;j<16;j++)G.advance(1/60);G.renderer.info.autoReset=true;G.renderer.render(G.scene,G.camera);G.Net.placeLabels();return [G.renderer.info.render.calls,G.renderer.info.render.triangles]}));await p.shot('g2');
+await p.evaluate(()=>{GAME.BigMap.show(true)});await p.shot('g3');await p.evaluate(()=>GAME.BigMap.show(false));await p.keyboard.press('Escape');await p.shot('g4');
+console.log('voices',await p.evaluate(()=>speechSynthesis.getVoices().length));await b.close();

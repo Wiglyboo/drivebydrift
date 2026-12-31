@@ -1,0 +1,6 @@
+import {open} from '/tmp/w/v23/t.mjs';const [b,p]=await open({viewport:{width:1280,height:720}});await p.waitForTimeout(400);
+await p.evaluate(()=>{for(let i=0;i<220;i++)GAME.advance(1/60);for(const e of GAME.Battle.bots.values()){e.dead=true;e.wake=1e9}});
+let n=0;for(const [v,off,dir,name] of [[0,0,1.57,'off'],[0,1,1.57,'normal'],[0,1.5,1.57,'strong'],[0,1,-1.57,'other way'],[1,1,1.57,'drone'],[1,1,.0,'drone facing wall'],[2,1,1.57,'top'],[0,1,'mid','middle']]){await p.click(`#labCam [data-v="${v}"]`);await p.click(`#labOff [data-v="${off}"]`);
+ console.log(name,await p.evaluate(dir=>{const G=GAME,T=G.truck,w=.9,mid=dir==='mid',r=mid?40:122;for(let i=0;i<150;i++){Object.assign(T,{x:-690+Math.sin(w)*r,z:400+Math.cos(w)*r,yaw:w+(mid?1.57:dir),vx:0,vz:0,vy:0,yawRate:0,door:-1});G.Me.fx.safe=0;G.advance(1/60)}const R=G.renderer,rr=R.render;R.render=()=>{};const t0=performance.now();for(let i=0;i<150;i++){T.x=-690+Math.sin(w)*r;T.z=400+Math.cos(w)*r;T.vx=T.vz=0;window.__f(t0+i*17)}R.render=rr;
+  const q=G.camera.position.clone().set(T.x,T.y+1,T.z).project(G.camera);return 'car at '+((q.x+1)*50).toFixed(0)+'% across, '+((1-q.y)*50).toFixed(0)+'% down'},dir));await p.shot('co'+n++)}
+await b.close();

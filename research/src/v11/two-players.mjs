@@ -1,0 +1,18 @@
+import fs from 'fs';const s=fs.readFileSync('/tmp/w/mq/m1.mjs','utf8');
+let h=s.slice(0,s.indexOf("await P.waitForFunction(()=>[...GAME.Net.players")).replace('/tmp/w/v4.html','/tmp/w/v11/index.html').replaceAll('7901',process.argv[3]+'1').replaceAll('7902',process.argv[3]+'2').replaceAll('7812',process.argv[3]+'3').replace("['White','Rust']","['White','Rust']");
+h+=`
+
+const st=(p,n)=>p.evaluate(n=>{const G=GAME,M=G.M,L=G.Battle;return n+' '+JSON.stringify({host:L.isHost(),n:M.n,ph:M.ph+M.i,t:+M.t.toFixed(1),f:M.f,s:Object.fromEntries(Object.entries(M.s).map(([k,v])=>[(L.byId(k)||{name:k}).name,Math.round(v)])),r:Object.values(M.r),me:[G.truck.x|0,G.truck.z|0,G.Me.dead,L.rank(G.Me.id)],fr:G.Net.friends().map(q=>[q.name,q.T.x|0,q.T.z|0,q.dead])})},n);
+await P.evaluate(()=>{const c=GAME.CONFIG.battle;c.fillTo=0});await Q.evaluate(()=>{GAME.CONFIG.battle.fillTo=0});
+await Q.click('#bStart');await P.waitForFunction(()=>GAME.Net.friends().length,null,{timeout:20000,polling:50});await P.waitForTimeout(2500);console.log(await st(P,'A join'));console.log(await st(Q,'B join'));
+// a fresh match for both
+await P.evaluate(()=>{GAME.M.ph='end';GAME.M.t=.1});await P.waitForTimeout(1500);console.log(await st(P,'A grid'));console.log(await st(Q,'B grid'),'held',await Q.evaluate(()=>GAME.Battle.held()));
+await P.evaluate(()=>{GAME.M.t=.1});await P.waitForTimeout(900);await Q.evaluate(()=>{const f=GAME.M.f;GAME.travelTo(f[0],f[1]-20,0)});await P.waitForTimeout(1500);await P.evaluate(()=>{const f=GAME.M.f;GAME.travelTo(f[0],f[1]+15,Math.PI)});await P.waitForTimeout(1500);console.log(await st(P,'A in'));console.log(await st(Q,'B in'),await Q.evaluate(()=>document.getElementById('pops').textContent+'|'+document.getElementById('toast').textContent));
+const gun=async(A,B,g,n)=>{for(const p of [A,B])await p.evaluate(()=>{GAME.Me.fx.safe=0;GAME.Me.hp=GAME.Me.max});await A.evaluate(g=>{const G=GAME;G.Me.heat=[0,0];G.Me.lock=[0,0];G.Guns.aimMe=()=>{const O=G.Net.friends()[0];if(!O)return;G.Guns.lockOn=O;G.Guns.point(G.Me,O.T.x,O.T.z)};G.Guns.down=[g!==1,g!==0]},g);await P.waitForTimeout(1500);const see=await B.evaluate(()=>{const q=GAME.Net.friends()[0];return q&&[q.gun,q.firing,q.aimYaw.toFixed(2)].join()});await A.evaluate(()=>{GAME.Guns.down=[false,false]});await P.waitForTimeout(900);console.log(n,'target hp',await B.evaluate(()=>GAME.Me.hp|0),'seen',see)};
+await gun(P,Q,0,'A minigun');await gun(Q,P,1,'B missiles');await gun(P,Q,2,'A both');
+await Q.evaluate(()=>{GAME.Me.fx.safe=0;GAME.Me.hp=1});await P.evaluate(()=>{GAME.Me.lock=[0,0];GAME.Me.heat=[0,0];GAME.Guns.down=[true,true]});await P.waitForTimeout(1500);await P.evaluate(()=>{GAME.Guns.down=[false,false]});await P.waitForTimeout(2200);console.log(await st(P,'A killed B'),await P.evaluate(()=>document.getElementById('pops').textContent));console.log(await st(Q,'B dead'),await Q.evaluate(()=>document.getElementById('deadA').textContent));
+await P.evaluate(()=>{GAME.travelTo(GAME.M.f[0]+150,GAME.M.f[1],0)});await P.waitForTimeout(4500);console.log(await st(P,'A outside'));console.log(await st(Q,'B sees'));
+await P.waitForTimeout(3500);console.log(await st(Q,'B back'));await P.evaluate(()=>{GAME.M.ph='fight';GAME.M.i=4;GAME.M.t=.1});await P.waitForTimeout(1200);console.log('boards',await P.evaluate(()=>document.getElementById('board').innerText.split(String.fromCharCode(10)).join(' ')),'|',await Q.evaluate(()=>document.getElementById('board').innerText.split(String.fromCharCode(10)).join(' ')));
+await P.evaluate(()=>GAME.Net.leave());await P.waitForTimeout(3500);console.log(await st(Q,'B alone, host'));
+process.exit();`;
+fs.writeFileSync('/tmp/w/mq/b1r'+process.argv[3]+'.mjs',h);

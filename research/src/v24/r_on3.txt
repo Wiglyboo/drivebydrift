@@ -1,0 +1,54 @@
+B 33.6 1 Bruno ready Asha | end | n1 | 6.4 | play | private | HOST | Back to the main menu in 7. 1 of 2 want to restart
+B 33.6 1 Bruno ready Bruno | end | n1 | 6.5 | play | private |  | Restarting in 7. 1 of 2 drivers ready
+B 38.9 1 both again Asha | fight | n2 | 240.0 | play | private | HOST | Back to the main menu in 7. 1 of 2 want to restart
+B 38.9 1 both again Bruno | fight | n2 | 239.9 | play | private |  | Restarting in 7. 1 of 2 drivers ready
+B 53.1 2 host timed out, Bruno again Asha | lobby | n2 | -5.2 | title |  |  | Back to the main menu in 1. 1 of 2 want to restart
+B 53.1 2 host timed out, Bruno again Bruno | fight | n3 | 240.0 | play | private | HOST | Restarting in 0. 1 of 2 drivers ready
+B 69.0 3 Asha back Asha | fight | n3 | 226.1 | play | private |  | 
+B 69.0 3 Asha back Bruno | fight | n3 | 224.6 | play | private |  | Restarting in 0. 1 of 2 drivers ready
+B 99.6 TIMEOUT Asha [Function (anonymous)] {"who":"Asha","mode":"play","panel":"private","room":"room-bent-convoy-564#1","seen":2,"lead":"Asha","host":"Asha","ph":"fight0","t":219.3,"f":null,"bots":6,"live":1,"wait":false,"go":true,"small":"Everyone here? Press Start."}
+B 129.6 TIMEOUT Bruno [Function (anonymous)] {"who":"Bruno","mode":"play","panel":"private","room":"room-bent-convoy-564#1","seen":2,"lead":"Asha","host":"Asha","ph":"fight0","t":210.7,"f":null,"bots":6,"live":1,"wait":false,"go":true,"small":"Starting again…"}
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('#bMenu')[22m
+[2m    - locator resolved to <button id="bMenu">Main menu</button>[22m
+[2m  - attempting click action[22m
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m      - element is not visible[22m
+[2m    - retrying click action[22m
+[2m    - waiting 20ms[22m
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m      - element is not visible[22m
+[2m    - retrying click action[22m
+[2m      - waiting 100ms[22m
+[2m    56 × waiting for element to be visible, enabled and stable[22m
+[2m       - element is not visible[22m
+[2m     - retrying click action[22m
+[2m       - waiting 500ms[22m
+
+    at /tmp/w/v23/on3.mjs:22:26 {
+  log: [
+    "  - waiting for locator('#bMenu')",
+    '    - locator resolved to <button id="bMenu">Main menu</button>',
+    '  - attempting click action',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is not visible',
+    '    - retrying click action',
+    '    - waiting 20ms',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is not visible',
+    '    - retrying click action',
+    '      - waiting 100ms',
+    '    56 × waiting for element to be visible, enabled and stable',
+    '       - element is not visible',
+    '     - retrying click action',
+    '       - waiting 500ms'
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v22.24.0

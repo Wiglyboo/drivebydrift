@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#e9b872">
+<title>Dune &amp; Tide</title>
+<style>
+  :root {
+    --cream: #fff5e1; --ink: #2c2430; --coral: #f0653a; --teal: #14868c;
+    --panel: rgba(44, 36, 48, .58);
+    --sans: "Avenir Next", "Segoe UI Variable Display", "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+    --pad: max(18px, env(safe-area-inset-left));
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: #e9cfa4; color: var(--cream); font-family: var(--sans);
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+  button:focus-visible { outline: 3px solid var(--cream); outline-offset: 3px; }
+  [hidden] { display: none !important; }
+
+  /* Warm colour grade: a cheap overlay instead of a post-processing pass */
+  #grade { position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 45%, rgba(255,190,110,0) 55%, rgba(110,45,30,.30) 100%),
+                linear-gradient(to bottom, rgba(255,205,140,.10), rgba(255,150,80,.05)); }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; pointer-events: none; font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 8px rgba(60,30,20,.55); }
+  #stats { position: absolute; left: var(--pad); top: 16px; }
+  #score { font-size: clamp(32px, 5vw, 50px); font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+  #stats p { font-size: 15px; font-weight: 600; margin-top: 6px; }
+  #stats p.best { font-weight: 500; font-size: 13px; opacity: .9; margin-top: 3px; }
+  #right { position: absolute; right: max(18px, env(safe-area-inset-right)); top: 16px; width: 156px; }
+  #map { width: 156px; height: 156px; display: block; border-radius: 14px; box-shadow: 0 2px 14px rgba(60,30,20,.35); }
+  #tools { display: flex; gap: 6px; margin-top: 8px; pointer-events: auto; }
+  #tools button { flex: 1; background: var(--panel); border-radius: 9px; font-size: 12px; font-weight: 600; padding: 8px 0; text-shadow: none; }
+  #tools button:hover { background: rgba(44,36,48,.8); }
+  #speedo { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); width: 190px; text-align: center; }
+  #speedo svg { width: 100%; display: block; overflow: visible; }
+  #speedo .val { position: absolute; left: 0; right: 0; top: 48px; font-size: 54px; font-weight: 700; line-height: 1; letter-spacing: -.03em; }
+  #speedo .unit { position: absolute; left: 0; right: 0; top: 104px; font-size: 13px; font-weight: 600; }
+  #surface { font-size: 13px; font-weight: 600; margin-top: -14px; }
+  #boost { height: 7px; border-radius: 4px; background: rgba(44,36,48,.45); margin-top: 8px; overflow: hidden; }
+  #boost i { display: block; height: 100%; background: var(--coral); transform-origin: left; border-radius: 4px; }
+  #combo { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); text-align: center; opacity: 0; transition: opacity .25s; min-width: 190px; }
+  #combo.on { opacity: 1; }
+  #combo .mult { font-size: 46px; font-weight: 800; font-style: italic; line-height: 1; }
+  #combo .pts { font-size: 16px; font-weight: 600; margin-top: 2px; }
+  #combo .bar { height: 5px; background: rgba(44,36,48,.4); border-radius: 3px; margin-top: 7px; overflow: hidden; }
+  #combo .bar i { display: block; height: 100%; background: var(--cream); transform-origin: center; }
+  #toast { position: absolute; left: 50%; top: 24%; transform: translate(-50%, 8px); font-size: 26px; font-weight: 700; white-space: nowrap;
+    opacity: 0; transition: opacity .25s, transform .25s; }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- Touch controls ---------- */
+  #touch { position: fixed; inset: 0; pointer-events: none; display: none; }
+  body.touch #touch.live { display: block; }
+  #touch button { position: absolute; pointer-events: auto; touch-action: none; background: rgba(44,36,48,.42); border: 2px solid rgba(255,245,225,.55);
+    border-radius: 50%; width: 76px; height: 76px; font-size: 14px; font-weight: 700; display: grid; place-items: center; }
+  #touch button.down { background: var(--coral); }
+  #touch svg { width: 30px; height: 30px; fill: currentColor; }
+  #tL { left: max(18px, env(safe-area-inset-left)); bottom: 34px; } #tR { left: calc(max(18px, env(safe-area-inset-left)) + 90px); bottom: 34px; }
+  #touch #tGas { right: max(18px, env(safe-area-inset-right)); bottom: 34px; width: 92px; height: 92px; }
+  #tBrake { right: calc(max(18px, env(safe-area-inset-right)) + 104px); bottom: 26px; }
+  #tDrift { right: calc(max(18px, env(safe-area-inset-right)) + 84px); bottom: 112px; }
+  #touch #tBoost { right: max(18px, env(safe-area-inset-right)); bottom: 138px; width: 62px; height: 62px; font-size: 12px; }
+  body.touch #tools { position: absolute; top: 0; right: calc(100% + 8px); margin: 0; flex-direction: column; width: 62px; }
+  body.touch #tools button { flex: none; padding: 9px 0; }
+  .keys.fingers { display: none; } body.touch .keys { display: none; } body.touch .keys.fingers { display: grid; grid-template-columns: auto 1fr; }
+  body.touch #speedo { right: auto; left: 50%; transform: translateX(-50%); width: 124px; bottom: 10px; }
+  body.touch #speedo .val { font-size: 36px; top: 30px; } body.touch #speedo .unit { top: 66px; font-size: 11px; }
+  body.touch #surface { margin-top: -10px; font-size: 11px; }
+  @media (max-width: 720px), (max-height: 480px) {
+    #right, #map { width: 112px; } #map { height: 112px; }
+    #tools { flex-wrap: wrap; } #tools button { min-width: 50px; }
+    #combo .mult { font-size: 32px; }
+    #toast { font-size: 20px; }
+  }
+  @media (max-width: 560px) {
+    #combo { top: 200px; } #toast { top: 270px; }
+    body.touch #speedo { left: var(--pad); top: 112px; bottom: auto; transform: none; }
+  }
+
+  /* ---------- Menus ---------- */
+  .menu { position: fixed; inset: 0; overflow: auto; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start;
+    padding: 28px clamp(22px, 6vw, 84px) clamp(26px, 7vh, 70px); touch-action: pan-y;
+    background: linear-gradient(75deg, rgba(50,28,36,.80), rgba(50,28,36,.42) 42%, rgba(50,28,36,0) 72%); }
+  .menu > :first-child { margin-top: auto; }
+  .menu h1 { font-size: clamp(54px, 11vw, 138px); font-weight: 800; font-style: italic; line-height: .88; letter-spacing: -.045em; }
+  .menu h2 { font-size: clamp(40px, 7vw, 76px); font-weight: 800; font-style: italic; letter-spacing: -.035em; line-height: 1; }
+  .menu .lead { font-size: clamp(16px, 1.6vw, 20px); line-height: 1.45; max-width: 34em; margin: 18px 0 22px; }
+  .keys { display: grid; grid-template-columns: repeat(2, auto 1fr); gap: 9px 14px; font-size: 15px; align-items: center; margin-bottom: 26px; max-width: 620px; }
+  .keys dt { display: flex; gap: 4px; } .keys dd { margin-right: 18px; }
+  kbd { font: 600 13px/1 var(--sans); background: rgba(255,245,225,.16); border-radius: 6px; padding: 6px 8px; min-width: 28px; text-align: center; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .go { background: var(--coral); color: #fff; font-size: 20px; font-weight: 700; padding: 16px 30px; border-radius: 12px; }
+  .go:hover { background: #ff7a4e; }
+  .alt { background: rgba(255,245,225,.16); font-size: 16px; font-weight: 600; padding: 15px 20px; border-radius: 12px; }
+  .alt:hover { background: rgba(255,245,225,.28); }
+  .bestline { font-size: 15px; margin-top: 18px; min-height: 1.3em; }
+  @media (max-width: 560px) { .keys { grid-template-columns: auto 1fr; } .keys dd { margin: 0; } }
+  @media (max-height: 560px) { .keys { margin-bottom: 14px; gap: 5px 12px; font-size: 13px; } .menu .lead { margin: 8px 0 12px; } .menu h1 { font-size: 52px; } .go { padding: 12px 24px; } }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="grade"></div>
+
+<div id="hud" hidden>
+  <div id="stats">
+    <div id="score">0</div>
+    <p id="dist">0 m</p>
+    <p class="best" id="best"></p>
+  </div>
+  <div id="combo"><div class="mult" id="mult">x1.0</div><div class="pts" id="pts"></div><div class="bar"><i id="comboBar"></i></div></div>
+  <div id="toast" role="status"></div>
+  <div id="right">
+    <canvas id="map" width="312" height="312" aria-label="Minimap"></canvas>
+    <div id="tools">
+      <button id="bMute">Mute</button><button id="bQual">High</button><button id="bPause">Pause</button>
+    </div>
+  </div>
+  <div id="speedo">
+    <svg viewBox="0 0 190 150" aria-hidden="true">
+      <path d="M35.3 134.7 A 82 82 0 1 1 154.7 134.7" transform="translate(0 6)" fill="none" stroke="rgba(44,36,48,.45)" stroke-width="10" stroke-linecap="round"/>
+      <path id="arc" d="M35.3 134.7 A 82 82 0 1 1 154.7 134.7" transform="translate(0 6)" fill="none" stroke="#fff5e1" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="0 200"/>
+    </svg>
+    <div class="val" id="kmh">0</div><div class="unit">km/h</div>
+    <div id="surface">Packed trail</div>
+    <div id="boost" title="Boost"><i id="boostBar"></i></div>
+  </div>
+</div>
+
+<div id="touch">
+  <button id="tL" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M16 4 6 12l10 8z"/></svg></button>
+  <button id="tR" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M8 4l10 8-10 8z"/></svg></button>
+  <button id="tGas">Gas</button><button id="tBrake">Brake</button><button id="tDrift">Drift</button><button id="tBoost">Boost</button>
+</div>
+
+<section class="menu" id="start">
+  <h1>Dune<br>&amp; Tide</h1>
+  <p class="lead">An endless late-afternoon drive between the desert and the sea. Follow the flags, slide wide, go as far as you like.</p>
+  <dl class="keys">
+    <dt><kbd>W</kbd><kbd>S</kbd></dt><dd>Accelerate, brake</dd>
+    <dt><kbd>A</kbd><kbd>D</kbd></dt><dd>Steer (or arrow keys)</dd>
+    <dt><kbd>Space</kbd></dt><dd>Handbrake drift</dd>
+    <dt><kbd>Shift</kbd></dt><dd>Boost</dd>
+    <dt><kbd>R</kbd></dt><dd>Reset the truck</dd>
+    <dt><kbd>C</kbd></dt><dd>Camera height</dd>
+    <dt><kbd>M</kbd></dt><dd>Mute</dd>
+    <dt><kbd>Esc</kbd><kbd>P</kbd></dt><dd>Pause</dd>
+  </dl>
+  <dl class="keys fingers">
+    <dt><kbd>Left thumb</kbd></dt><dd>Steer</dd>
+    <dt><kbd>Right thumb</kbd></dt><dd>Gas, brake, drift and boost</dd>
+  </dl>
+  <div class="row"><button class="go" id="bStart" disabled>Loading…</button><button class="alt" id="bQual2">Quality: High</button></div>
+  <p class="bestline" id="bestStart"></p>
+</section>
+
+<section class="menu" id="pause" hidden>
+  <h2>Paused</h2>
+  <p class="lead" id="pauseInfo"></p>
+  <div class="row"><button class="go" id="bResume">Keep driving</button><button class="alt" id="bNew">New run</button>
+    <button class="alt" id="bQual3">Quality: High</button><button class="alt" id="bMute2">Mute</button></div>
+</section>
+
+<script type="module">
+/* =====================================================================================
+   DUNE & TIDE - an endless off-road drive.
+
+   Contents
+     1. CONFIG              everything you are likely to tweak
+     2. Setup               Three.js, renderer, lights, sky
+     3. Terrain             coastline, height function, ground lookup
+     4. Terrain + ocean     materials and shaders
+     5. Scenery             procedural models and instancing pools
+     6. Chunks              endless world: build, recycle, floating origin
+     7. Checkpoints, birds
+     8. Truck               model and driving physics
+     9. Particles, tracks   dust, spray, tyre marks
+    10. Audio               WebAudio engine, tyres, surf
+    11. Camera
+    12. Input
+    13. Game state and HUD
+    14. Main loop
+
+   Axes: +Z is "along the coast" (the way you drive), +X is inland (desert, on your left),
+   -X is out to sea (on your right), +Y is up. Units are metres, seconds and radians.
+   ===================================================================================== */
+
+/* ===== 1. CONFIG ==================================================================== */
+const CONFIG = {
+  truck: {
+    topSpeed: 132,          // km/h on packed sand
+    boostSpeed: 178,        // km/h with boost held
+    reverseSpeed: 32,       // km/h
+    engine: 13,             // acceleration, m/s^2
+    boostEngine: 13,        // extra acceleration while boosting
+    brake: 24,              // m/s^2
+    coastDrag: 0.22,        // how quickly it slows when you lift off
+    gravity: 19,            // higher = heavier, shorter jumps
+    bounce: 0.35,           // rebound off rocks, poles and shacks
+    hitSlowdown: 0.72,      // speed kept after a hit
+  },
+  steering: {
+    slowTurn: 1.9,          // turn rate at low speed, rad/s
+    fastTurn: 1.02,         // turn rate at top speed, rad/s
+    response: 7,            // how quickly the truck answers the wheel
+    wheelAngle: 0.52,       // visible front wheel angle
+    selfAlign: 1.15,        // pulls the nose back to the direction of travel (higher = more forgiving)
+  },
+  drift: {
+    grip: 1.25,             // sideways grip while sliding. LOWER = LOOSER, longer drifts
+    handbrakeTurn: 1.55,    // extra turn rate with the handbrake on
+    carry: 0.62,            // sideways speed turned back into forward speed (0..1)
+    minAngle: 0.25,         // slide angle that counts as a drift, rad
+    comboGain: 0.45,        // multiplier gained per second of drifting
+    comboDecay: 1.1,        // multiplier lost per second when you stop
+    comboGrace: 0.8,        // seconds before it starts to decay
+    comboMax: 8,
+    points: 5,              // base points
+  },
+  // grip = sideways grip, drag = slowdown, speed = share of top speed
+  surfaces: {
+    trail: { name: 'Packed trail',  grip: 5.6, drag: 0.00, speed: 1.00, dust: 0.75 },
+    sand:  { name: 'Loose sand',    grip: 3.1, drag: 0.06, speed: 0.90, dust: 1.00 },
+    wet:   { name: 'Wet sand',      grip: 7.8, drag: 0.00, speed: 1.00, dust: 0.05 },
+    water: { name: 'Shallow water', grip: 4.2, drag: 0.55, speed: 0.62, dust: 0.00 },
+  },
+  boost: { seconds: 4, rechargeSeconds: 11, gateRefill: 0.5 },
+  camera: {
+    zoom: 1.0,              // LOWER = CLOSER (0.7 is close, 1.4 is far)
+    views: [                // the C key steps through these (metres). seaward slides the shot toward the water
+      { name: 'Drone view',    back: 17, height: 25, lookAhead: 5, seaward: 4 },
+      { name: 'Chase view',    back: 15, height: 7.5, lookAhead: 9, seaward: 0 },
+      { name: 'Top-down view', back: 6,  height: 44, lookAhead: 5, seaward: 6 },
+    ],
+    turnLag: 2.6,           // lower = lazier swing into corners
+    moveLag: 9,             // lower = the camera trails further behind
+    fov: 46, fovBoost: 12,  // FOV at rest, and how much speed adds
+  },
+  effects: {
+    dust: 1.0,              // dust amount multiplier
+    spray: 1.0,             // water spray multiplier
+    trackSeconds: 26,       // how long tyre tracks last
+  },
+  world: {
+    seed: 7,
+    chunksAhead: 7, chunksBehind: 2,
+    fogNear: 110, fogFar: 430,
+    duneHeight: 1.0,        // desert dune height multiplier
+    rollers: 1.0,           // size of the dunes that cross the trail (0 = flat trail)
+    scenery: 1.0,           // 0..1, how densely scenery is placed
+    gateSpacing: 420, gatePoints: 100,   // points grow with each gate in a row, up to x4
+  },
+  quality: {                // the quality button steps through these
+    High:   { shadows: 2048, particles: 1300, pixelRatio: 2.0 },
+    Medium: { shadows: 1024, particles: 700,  pixelRatio: 1.25 },
+    Low:    { shadows: 0,    particles: 260,  pixelRatio: 1.0 },
+  },
+  autoResolution: true,     // quietly lowers the resolution if the frame rate is poor
+  volume: 0.55,
+};
+
+/* ===== 2. SETUP ===================================================================== */
+const $ = id => document.getElementById(id);
+function fatal(msg) { $('bStart').textContent = 'Can’t start'; document.querySelector('#start .lead').textContent = msg; }
+
+let THREE;
+for (const url of ['https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js',
+                   'https://unpkg.com/three@0.170.0/build/three.module.min.js']) {
+  try { THREE = await import(url); break; } catch (e) { console.warn('Three.js did not load from', url); }
+}
+if (!THREE) { fatal('Three.js could not be downloaded. Check your internet connection and reload the page.'); throw new Error('no three.js'); }
+
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const damp = (rate, dt) => 1 - Math.exp(-rate * dt);   // frame-rate independent smoothing factor
+const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
+const TAU = Math.PI * 2;
+
+const canvas = $('view');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { fatal('This browser could not start WebGL, which the game needs. Try turning on hardware acceleration.'); throw e; }
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const FOG = '#f1dcbb';
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(FOG);
+scene.fog = new THREE.Fog(FOG, CONFIG.world.fogNear, CONFIG.world.fogFar);
+const camera = new THREE.PerspectiveCamera(CONFIG.camera.fov, 1, 0.5, 1600);
+
+// Low sun over the sea, slightly ahead of the truck: long shadows fall inland and toward the camera.
+const SUN = new THREE.Vector3(-0.84, 0.46, 0.20).normalize();
+const sun = new THREE.DirectionalLight('#ffd29a', 3.7);
+sun.shadow.camera.left = sun.shadow.camera.bottom = -62;
+sun.shadow.camera.right = sun.shadow.camera.top = 62;
+sun.shadow.camera.near = 10; sun.shadow.camera.far = 330;
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.12;
+scene.add(sun, sun.target);
+scene.add(new THREE.HemisphereLight('#d8d6d2', '#d79a5c', 1.45));
+
+// Sky dome. Custom shaders in this file output display colours directly, so the horizon matches the fog.
+const sky = new THREE.Mesh(new THREE.SphereGeometry(1300, 24, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { sunDir: { value: SUN }, haze: { value: new THREE.Color().setStyle(FOG, THREE.LinearSRGBColorSpace) } },
+  vertexShader: `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
+  fragmentShader: `varying vec3 vDir; uniform vec3 sunDir, haze;
+    void main(){
+      vec3 d = normalize(vDir); float h = max(d.y, 0.);
+      vec3 c = mix(haze, vec3(.66,.84,.90), smoothstep(.0,.13,h));
+      c = mix(c, vec3(.27,.60,.87), smoothstep(.08,.55,h));
+      float s = max(dot(d, sunDir), 0.);
+      c += vec3(1.,.78,.45) * (pow(s, 900.)*2. + pow(s, 24.)*.32 + pow(s, 5.)*.10);
+      gl_FragColor = vec4(c, 1.);
+    }`,
+}));
+sky.renderOrder = -10; sky.frustumCulled = false;
+scene.add(sky);
+
+/* ===== 3. TERRAIN =====================================================================
+   The world is a pure function of position, so any stretch can be thrown away and rebuilt.
+     coastX(z)        x of the waterline
+     u = x - coastX   sideways offset from the waterline
+     d = u * cos      roughly the true distance inland (negative = out at sea)
+     trailD(z)        where the trail runs, as a distance inland
+   Meshes are grids in (z, u), sheared to follow the coast. groundAt() interpolates the same
+   triangles, so the wheels sit exactly on what you see.                                     */
+const SEED = CONFIG.world.seed;
+function hash(ix, iz) {
+  let h = Math.imul(ix | 0, 374761393) ^ Math.imul(iz | 0, 668265263) ^ Math.imul(SEED, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+function noise(x, z) {                       // smooth value noise, 0..1
+  const ix = Math.floor(x), iz = Math.floor(z); let fx = x - ix, fz = z - iz;
+  fx = fx * fx * (3 - 2 * fx); fz = fz * fz * (3 - 2 * fz);
+  return lerp(lerp(hash(ix, iz), hash(ix + 1, iz), fx), lerp(hash(ix, iz + 1), hash(ix + 1, iz + 1), fx), fz);
+}
+function rng(seed) {                          // small seeded random generator
+  let a = Math.imul(seed ^ SEED, 2654435761) >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+const coastX = z => 170 * Math.sin(z / 1100) + 108 * Math.sin(z / 330) + 40 * Math.sin(z / 131 + 1.3) + 8 * Math.sin(z / 53);
+const coastSlope = z => 170 / 1100 * Math.cos(z / 1100) + 108 / 330 * Math.cos(z / 330) + 40 / 131 * Math.cos(z / 131 + 1.3) + 8 / 53 * Math.cos(z / 53);
+const coastCos = z => 1 / Math.hypot(1, coastSlope(z));
+const trailD = z => 16 + 4.5 * Math.sin(z / 87) + 2.5 * Math.sin(z / 41 + 2);
+const trailX = z => coastX(z) + trailD(z) / coastCos(z);
+const trailYaw = z => Math.atan2(trailX(z + 1) - trailX(z - 1), 2);
+
+function heightFn(u, z, x, cs) {
+  const d = u * cs;
+  if (d < 0) return Math.max(-6, d * 0.05 - smooth(0, 60, -d) * 1.2);           // sea bed
+  let h = d < 26 ? d * 0.045 : 1.17 + (d - 26) * 0.018;                         // beach, rising gently
+  const on = smooth(6, 15, d);
+  if (on > 0) {
+    // Undulations and the rolling dunes that cross the trail
+    h += on * (noise(x / 13, z / 13) - 0.4) * 0.6;
+    const gate = smooth(0.42, 0.75, noise(3.7, z / 210));
+    if (gate > 0) { const w = 0.5 + 0.5 * Math.sin(z / 8.6 + noise(x / 40, z / 60) * 5); h += on * gate * w * w * 1.9 * CONFIG.world.rollers; }
+  }
+  const k = smooth(trailD(z) + 6, trailD(z) + 75, d);
+  if (k > 0) {
+    // Desert dunes: sharp crests from ridged noise, on top of broad mounds
+    const wx = x + (noise(x / 60, z / 60) - 0.5) * 40;
+    const r = 1 - Math.abs(2 * noise(wx / 44 + 11, z / 66) - 1), m = noise(x / 125 + 5, z / 150);
+    h += k * (r * r * 8.5 + m * m * 17) * CONFIG.world.duneHeight;
+  }
+  return h;
+}
+
+const CHUNK = 64, ROWS = 24, DZ = CHUNK / ROWS;
+const U = [];                                 // column offsets: fine near the trail, coarse far away
+for (let u = -66; u < -18; u += 6) U.push(u);
+for (let u = -18; u < 78; u += 2.6) U.push(u);
+for (let u = U[U.length - 1] + 3.4, s = 3.8; u < 400; u += s, s *= 1.13) U.push(u);
+const COLS = U.length;
+const colOf = u => { let a = 0, b = COLS - 2; while (a < b) { const m = (a + b + 1) >> 1; if (U[m] <= u) a = m; else b = m - 1; } return a; };
+
+// Floating origin: everything on screen uses z measured from originZ, which moves along with you.
+// This keeps numbers small so nothing jitters after hours of driving.
+let originZ = 0;
+function groundAt(x, zLocal) {
+  const z = zLocal + originZ, r = Math.floor(z / DZ), z0 = r * DZ, z1 = z0 + DZ, t = (z - z0) / DZ;
+  const c0 = coastX(z0), c1 = coastX(z1), u = clamp(x - lerp(c0, c1, t), U[0], U[COLS - 1]);
+  const j = colOf(u), ua = U[j], ub = U[j + 1], s = (u - ua) / (ub - ua), k0 = coastCos(z0), k1 = coastCos(z1);
+  const h10 = heightFn(ub, z0, c0 + ub, k0), h01 = heightFn(ua, z1, c1 + ua, k1);
+  if (s + t <= 1) { const h00 = heightFn(ua, z0, c0 + ua, k0); return h00 + s * (h10 - h00) + t * (h01 - h00); }
+  const h11 = heightFn(ub, z1, c1 + ub, k1); return h11 + (1 - s) * (h01 - h11) + (1 - t) * (h10 - h11);
+}
+const inland = (x, zLocal) => { const z = zLocal + originZ; return (x - coastX(z)) * coastCos(z); };
+
+// Height of the sea at the shore. The water shader uses the same formula (see SWASH).
+const WRAP = 1024, K = TAU / WRAP;            // shader noise repeats every WRAP metres along the coast
+const swash = (z, t) => 0.12 * Math.sin(t * 0.62 + z * K * 7) + 0.05 * Math.sin(t * 1.03 - z * K * 19);
+
+/* ===== 4. TERRAIN AND OCEAN MATERIALS =============================================== */
+const uTime = { value: 0 };
+const GLSL_NOISE = `
+  float h21(vec2 p){ p = fract(p*vec2(.1031,.1030)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x); }
+  // value noise that tiles in y every P cells, so long drives never show a seam
+  float vn(vec2 p, float P){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); float y0=mod(i.y,P), y1=mod(i.y+1.,P);
+    return mix(mix(h21(vec2(i.x,y0)),h21(vec2(i.x+1.,y0)),f.x), mix(h21(vec2(i.x,y1)),h21(vec2(i.x+1.,y1)),f.x), f.y); }`;
+const SWASH = `float swash(float s,float t){ return .12*sin(t*.62+s*${(K * 7).toFixed(8)})+.05*sin(t*1.03-s*${(K * 19).toFixed(8)}); }`;
+
+// Sand: smooth and golden, with vertex colours, plus wind ripples, wheel ruts on the trail and a wet band by the water
+const sandMat = new THREE.MeshLambertMaterial({ vertexColors: true, });
+sandMat.onBeforeCompile = sh => {
+  sh.uniforms.uTime = uTime;
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+    attribute vec3 aInfo; varying vec3 vInfo; varying float vH;`)
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
+    vInfo = aInfo; vH = position.y;`);
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+    uniform float uTime; varying vec3 vInfo; varying float vH; ${GLSL_NOISE} ${SWASH}`)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+    { // vInfo = (inland distance, position along the coast, offset from the trail)
+      float n = vn(vInfo.xy*vec2(.5,.5), 512.), dry = smoothstep(.5, 1., vH);
+      float w = (vInfo.x*1.7 + vInfo.y*.8)*2.2 + n*5., fw = fwidth(w);
+      float ruts = exp(-pow((abs(vInfo.z)-.95)*2.4, 2.)) * (.6+.6*n);
+      float trail = 1. - smoothstep(1.6, 4.2, abs(vInfo.z) + n*1.4);
+      diffuseColor.rgb *= 1. + .055*sin(w)*(1.-smoothstep(.5,2.2,fw))*dry*(1.-trail);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(.94,.90,.85), trail*.75);
+      diffuseColor.rgb *= 1. - .20*ruts*dry;
+      float lvl = swash(vInfo.y, uTime);
+      float damp = 1. - smoothstep(.20, .44, vH + (n-.5)*.10);
+      float soaked = 1. - smoothstep(.0, .13, vH - lvl);
+      diffuseColor.rgb *= mix(vec3(1.), vec3(.76,.69,.63), damp);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*.72 + vec3(.05,.08,.09), soaked*.8);
+    }`);
+};
+
+// Ocean: colour from depth, foam where it is thin, breakers rolling in, faceted wave lighting
+const waterMat = new THREE.ShaderMaterial({
+  transparent: true, fog: true, depthWrite: false,
+  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { sunDir: { value: SUN.clone() } }]),
+  vertexShader: `
+    attribute vec3 aInfo; uniform float uTime; varying vec3 vInfo; varying float vDepth; varying vec3 vW;
+    #include <fog_pars_vertex>
+    ${SWASH}
+    void main(){
+      vInfo = aInfo; float d = aInfo.x, s = aInfo.y, sea = smoothstep(5., 45., -d);
+      vec3 p = position; float lvl = swash(s, uTime);
+      p.y = mix(lvl, 0., sea) + sea*(.30*sin(d*.20 - uTime*1.0 + s*${(K * 13).toFixed(8)}) + .20*sin(s*${(K * 37).toFixed(8)} - uTime*.8 + d*.11));
+      vDepth = p.y - aInfo.z;
+      vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz;
+      vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+    }`,
+  fragmentShader: `
+    uniform float uTime; uniform vec3 sunDir; varying vec3 vInfo; varying float vDepth; varying vec3 vW;
+    #include <fog_pars_fragment>
+    ${GLSL_NOISE}
+    void main(){
+      float d = vInfo.x, s = vInfo.y, t = uTime;
+      float n1 = vn(vec2(d*.25 - t*.25, s*.25), 256.), q = d + 1.5*sin(s*${(K * 41).toFixed(8)}) + t*.35;
+      float n2 = .62*vn(vec2(q*.6, s*.5), 512.) + .38*vn(vec2(q*1.5 + 9., s*1.25), 1280.);
+      float web = abs(.6*vn(vec2(q*.55 + 31., s*.5 + 3.), 512.) + .4*vn(vec2(q*1.3 + 5., s), 1024.) - .5);   // thin threads
+      vec3 c = mix(vec3(.80,.80,.62), vec3(.64,.78,.62), smoothstep(.05, .8, vDepth));
+      c = mix(c, vec3(.43,.68,.60), smoothstep(.7, 2.6, vDepth));
+      c = mix(c, vec3(.29,.46,.54), smoothstep(28., 85., -d + (vn(vec2(d*.03, s*.03125), 32.)-.5)*50.));
+      c *= .93 + .14*vn(vec2(d*.06 - t*.03, s*.0625), 64.);                     // cloudy patches
+      vec3 N = normalize(cross(dFdx(vW), dFdy(vW))); if (N.y < 0.) N = -N;
+      c *= 1. + .55*(dot(N, sunDir) - sunDir.y);
+      vec3 V = normalize(cameraPosition - vW), H = normalize(V + sunDir);
+      c += vec3(1.,.88,.66)*pow(max(dot(N,H),0.), 60.)*.10;
+      // sun glitter: small flecks that blink on and off in drifting patches
+      vec2 gp = vec2(d*2.2, s*3.); vec2 gi = floor(gp); gi.y = mod(gi.y, 3072.); float gh = h21(gi);
+      vec2 gf = abs(fract(gp) - .5 - (vec2(h21(gi+7.), h21(gi+13.))-.5)*.5);
+      float patch_ = smoothstep(.50,.80, vn(vec2(d*.07 + t*.05, s*.0625), 64.));
+      float fleck = step(.68, gh) * smoothstep(.2,.7, sin(t*(1.5+gh*3.) + gh*90.)) * (1.-smoothstep(.10,.20, gf.x + gf.y*.55));
+      c = mix(c, vec3(1.,.99,.93), fleck*patch_*smoothstep(3.,14.,-d)*(1.-smoothstep(90.,170.,distance(cameraPosition,vW))));
+      c = mix(c, vec3(.74,.88,.90), .30*pow(1.-max(V.y,0.), 4.));
+      // foam at the moving water's edge
+      float edge = 1. - smoothstep(.02, .06 + .11*n1, vDepth);
+      float lace = (1. - smoothstep(.015,.055, web)) * (1. - smoothstep(.08,.5, vDepth));
+      // breakers: bands that travel toward the beach and fray behind the crest
+      float p = fract(d/21. - t*.085 + (n1-.5)*.10 + .30*sin(s*${(K * 5).toFixed(8)}));
+      float band = smoothstep(.70, .96, p) * (1. - smoothstep(.96, 1., p));
+      float brk = smoothstep(.30,.70, band + (n2-.62)*1.3) * smoothstep(3., 9., -d) * (1.-smoothstep(38., 62., -d));
+      float foam = clamp(edge + lace*.7 + brk, 0., 1.);
+      c = mix(c, vec3(1.,.985,.94), foam*.93);
+      float a = mix(.42, .96, smoothstep(.0, 1.3, vDepth)); a = max(a, foam*.92);
+      gl_FragColor = vec4(c, a);
+      #include <fog_fragment>
+    }`,
+});
+waterMat.uniforms.uTime = uTime;
+
+/* ===== 5. SCENERY =====================================================================
+   Each prop is one merged, vertex-coloured geometry drawn with a single InstancedMesh.
+   Every chunk slot owns a fixed range of instances, so recycling a chunk only rewrites
+   matrices: nothing is allocated while you drive.                                          */
+const M4 = THREE.Matrix4, V3 = THREE.Vector3;
+class Builder {                               // collects primitives into one geometry
+  constructor() { this.pos = []; this.col = []; }
+  add(geo, color, { p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1], jitter = 0, seed = 1 } = {}) {
+    const g = geo.index ? geo.toNonIndexed() : geo, a = g.attributes.position, v = new V3(), c = new THREE.Color(color);
+    const m = new M4().compose(new V3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), new V3(...s));
+    for (let i = 0; i < a.count; i++) {
+      v.fromBufferAttribute(a, i);
+      if (jitter) { const q = k => hash(Math.round(v.x * 97) + k * 31 + seed * 7, Math.round(v.y * 89) * 57 + Math.round(v.z * 83)) - 0.5; const [a1, b1, c1] = [q(1), q(2), q(3)]; v.x += a1 * jitter; v.y += b1 * jitter; v.z += c1 * jitter; }
+      v.applyMatrix4(m); this.pos.push(v.x, v.y, v.z); this.col.push(c.r, c.g, c.b);
+    }
+    return this;
+  }
+  box(w, h, d, color, o) { return this.add(new THREE.BoxGeometry(w, h, d), color, o); }
+  cyl(r1, r2, h, n, color, o) { return this.add(new THREE.CylinderGeometry(r1, r2, h, n), color, o); }
+  taper(w, h, d, tx, tz, color, o, shift = 0) {   // box whose top is scaled by tx, tz and slid along z
+    const g = new THREE.BoxGeometry(w, h, d), a = g.attributes.position;
+    for (let i = 0; i < a.count; i++) if (a.getY(i) > 0) { a.setX(i, a.getX(i) * tx); a.setZ(i, a.getZ(i) * tz + shift); }
+    return this.add(g, color, o);
+  }
+  build() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    g.computeVertexNormals(); return g;
+  }
+}
+const ico = (r, d = 0) => new THREE.IcosahedronGeometry(r, d);
+const WOOD = '#8a6242', WOOD2 = '#6e4c35', GREY_WOOD = '#a08a72';
+
+const PROPS = {
+  // max = instances per chunk, make = geometry
+  rockA: { max: 9, make: b => b.add(ico(1, 1), '#b0895f', { s: [1, .72, .9], p: [0, .3, 0], jitter: .32 }) },
+  rockB: { max: 6, make: b => b.add(ico(1, 1), '#9c7753', { s: [1.1, 1.05, .8], p: [0, .45, 0], jitter: .4, seed: 4 })
+    .add(ico(.55, 1), '#c39a72', { s: [1, .7, 1], p: [1.15, .15, .3], jitter: .25, seed: 9 }).add(ico(.38, 0), '#b0895f', { p: [-.9, .1, .75] }) },
+  // feathery dry scrub: many thin blades fanning out from the middle
+  bush: { max: 30, make: b => {
+    const cs = ['#a98a5c', '#8a6d48', '#c2a274', '#7d6344', '#b5966a'];
+    for (let i = 0; i < 66; i++) { const a = i * 2.399, r = .08 + Math.sqrt(i / 66) * .72, lean = .15 + r * 1.15, h = 1.55 - r * .75 + (i % 5) * .11;
+      b.add(new THREE.ConeGeometry(.034, h, 3, 1, true), cs[i % 5], { p: [Math.cos(a) * (r + lean * .22), h * .38, Math.sin(a) * (r + lean * .22)], r: [Math.sin(a) * lean, a, -Math.cos(a) * lean] }); }
+    b.add(ico(.55, 0), '#8a6d48', { p: [0, .02, 0], s: [1.2, .22, 1.2] }); } },
+  grass: { max: 18, make: b => { for (let i = 0; i < 7; i++) { const a = i * 1.7; b.add(new THREE.ConeGeometry(.05, .7 + (i % 3) * .2, 3), i % 2 ? '#c9a566' : '#a3854f', { p: [Math.cos(a) * .16, .3, Math.sin(a) * .16], r: [Math.sin(a) * .45, 0, -Math.cos(a) * .45] }); } } },
+  cactusA: { max: 5, make: b => { const g = '#6d7f52', g2 = '#7d8d5e'; b.cyl(.27, .32, 3.2, 7, g, { p: [0, 1.6, 0] }).add(ico(.27, 0), g2, { p: [0, 3.2, 0] })
+    .cyl(.17, .17, .8, 6, g2, { p: [.5, 1.6, 0], r: [0, 0, Math.PI / 2] }).cyl(.17, .19, 1.1, 6, g2, { p: [.85, 2.1, 0] }).add(ico(.17, 0), g, { p: [.85, 2.65, 0] })
+    .cyl(.15, .15, .7, 6, g2, { p: [-.45, 1.15, 0], r: [0, 0, Math.PI / 2] }).cyl(.15, .17, .8, 6, g2, { p: [-.75, 1.5, 0] }).add(ico(.15, 0), g, { p: [-.75, 1.9, 0] }); } },
+  cactusB: { max: 4, make: b => { const g = '#74855a'; [[0, .45, 0, .5], [.45, .95, .1, .36], [-.36, 1.02, -.08, .38], [.1, 1.4, 0, .3]].forEach(([x, y, z, r], i) => b.add(ico(r, 1), i % 2 ? '#86966a' : g, { p: [x, y, z], s: [1, 1.15, .42] })); b.add(ico(.1, 0), '#e0607a', { p: [.1, 1.78, 0] }).add(ico(.09, 0), '#e0607a', { p: [.6, 1.38, .1] }); } },
+  pole: { max: 2, make: b => b.cyl(.11, .17, 8, 6, WOOD2, { p: [0, 3.6, 0] }).box(2.5, .15, .15, WOOD2, { p: [0, 7.1, 0] }).box(.08, .9, .08, WOOD2, { p: [.55, 6.75, 0], r: [0, 0, -.85] }).box(.08, .9, .08, WOOD2, { p: [-.55, 6.75, 0], r: [0, 0, .85] })
+    .cyl(.06, .08, .2, 5, '#dfe6df', { p: [-1.1, 7.27, 0] }).cyl(.06, .08, .2, 5, '#dfe6df', { p: [1.1, 7.27, 0] }) },
+  shackA: { max: 1, make: b => {                                              // weathered boards, corrugated lean-to roof
+    b.box(5, 4, 5, '#6b4d3b', { p: [0, .5, 0] }).taper(4.96, 1.5, 5, 1, 1, '#6b4d3b', { p: [.0, 2.5, 0], s: [1, .55, 1] });
+    for (let i = 0; i < 13; i++) { const t = -2.4 + i * .4, c = ['#7d5c46', '#8b6850', '#6e5140'][i % 3], h = 2.9 + ((i * 7) % 3) * .05;
+      b.box(.34, h, .07, c, { p: [t, h / 2 - .3, 2.53] }).box(.34, h, .07, c, { p: [t, h / 2 - .3, -2.53] }).box(.07, h + .5, .34, c, { p: [-2.53, h / 2 - .1, t] }).box(.07, h, .34, c, { p: [2.53, h / 2 - .3, t] }); }
+    for (let i = 0; i < 24; i++) b.box(5.9, .09, .25, i % 2 ? '#cdb594' : '#b89c7c', { p: [0, 3.2 + (i % 2) * .05, -2.88 + i * .25], r: [0, 0, -.11] });
+    b.box(.16, .5, 6.1, '#5d4334', { p: [-2.98, 3.42, 0] }).box(.1, 2, 1.05, '#33261f', { p: [-2.6, .9, .7] }).box(.1, .9, 1, '#33261f', { p: [-2.6, 1.5, -1.3] }).box(1, .9, .1, '#33261f', { p: [.6, 1.4, 2.6] })
+      .box(1.2, .08, .06, '#a08366', { p: [.6, 1.4, 2.66] }).box(.08, 1, .06, '#a08366', { p: [.6, 1.4, 2.66] });
+    for (let i = 0; i < 7; i++) b.box(2, .08, .42, i % 2 ? '#8b6850' : '#9d7a5e', { p: [-3.6, .12, -1.5 + i * .5], r: [0, (i % 3 - 1) * .05, 0] });
+    b.cyl(.07, .07, 2.6, 5, '#5d4334', { p: [-4.5, 1.1, 1.8], r: [0, 0, .08] }).cyl(.07, .07, 2.4, 5, '#5d4334', { p: [-4.5, 1, -1.8], r: [.1, 0, 0] }); } },
+  shackB: { max: 1, make: b => { b.box(3.2, 3, 3, '#8a6a50', { p: [0, .7, 0] }).box(3.9, .16, 3.9, '#c4a988', { p: [0, 2.35, 0], r: [0, 0, .16] }).box(.12, 1.7, .9, '#33261f', { p: [-1.62, .9, .6] }).box(.12, .7, .8, '#3a4a50', { p: [-1.62, 1.35, -.7] })
+    .box(1, .12, 2.6, GREY_WOOD, { p: [-2.1, .12, 0] }).cyl(.4, .4, 1, 8, '#76878a', { p: [1, 2.9, -.8] }); } },
+  post: { max: 14, make: b => b.cyl(.07, .1, 2, 5, '#5d4334', { p: [0, .6, 0], r: [.05, 0, .04] }) },
+  barrel: { max: 3, make: b => b.cyl(.38, .38, 1.1, 9, '#b4532f', { p: [0, .5, 0] }).cyl(.41, .41, .07, 9, '#8c4127', { p: [0, .3, 0] }).cyl(.41, .41, .07, 9, '#8c4127', { p: [0, .75, 0] }) },
+  crate: { max: 3, make: b => b.box(1, 1, 1, '#b08455', { p: [0, .45, 0] }).box(1.06, .14, 1.06, WOOD, { p: [0, .9, 0] }).box(1.06, .14, 1.06, WOOD, { p: [0, .05, 0] }).box(.7, .7, .7, '#a57a4c', { p: [.9, .3, .5], r: [0, .6, 0] }) },
+  tyres: { max: 2, make: b => { for (let i = 0; i < 3; i++) b.add(new THREE.TorusGeometry(.42, .17, 5, 10), '#38343a', { p: [i * .06, .16 + i * .32, 0], r: [Math.PI / 2, 0, 0] }); b.add(new THREE.TorusGeometry(.42, .17, 5, 10), '#423d42', { p: [1, .35, .2], r: [.25, .5, 0] }); } },
+  wreck: { max: 1, make: b => { const c = '#a8643f'; b.box(1.9, .75, 4.3, c, { p: [0, .55, 0] }).taper(1.7, .75, 2, .8, .7, '#96573a', { p: [0, 1.3, -.3] }).box(1.72, .4, 1.4, '#3b3234', { p: [0, 1.25, -.3] }).box(1.5, .3, .1, '#3b3234', { p: [0, .6, 2.15] }).box(1.7, .1, 1.2, '#b8764c', { p: [0, 1.1, 1.75], r: [-.5, 0, 0] })
+    .add(new THREE.TorusGeometry(.3, .14, 5, 9), '#3b3234', { p: [1, .2, 1.4], r: [0, Math.PI / 2, 0] }); } },
+  sign: { max: 1, make: b => b.cyl(.06, .08, 2.4, 5, WOOD2, { p: [0, 1, 0] }).box(1.5, .45, .08, '#e8d5ae', { p: [.15, 1.95, 0], r: [0, 0, .06] }).box(1.2, .38, .08, '#4f9490', { p: [-.1, 1.42, .02], r: [0, 0, -.08] }) },
+  driftwood: { max: 3, make: b => b.cyl(.12, .2, 3, 6, '#b7a388', { p: [0, .12, 0], r: [0, 0, Math.PI / 2 - .05] }).cyl(.05, .1, 1.2, 5, '#a8957b', { p: [.5, .4, .2], r: [.6, 0, .7] }).cyl(.04, .08, .9, 5, '#c3b196', { p: [-.7, .35, -.1], r: [-.5, 0, -.6] }) },
+  boat: { max: 1, make: b => { b.taper(1.5, .7, 3.6, 1.25, 1.1, '#e9e2cf', { p: [0, .3, 0] }).taper(1.55, .2, 3.7, 1.03, 1.02, '#c5563a', { p: [0, .62, 0], s: [1.2, 1, 1.07] }).box(1.45, .06, 3.3, '#5b4636', { p: [0, .74, 0] }).box(1.7, .08, .35, WOOD, { p: [0, .82, .5] }).box(1.7, .08, .35, WOOD, { p: [0, .82, -.8] }).cyl(.04, .04, 2.8, 5, GREY_WOOD, { p: [.2, .92, 0], r: [Math.PI / 2, 0, .2] }); } },
+  stake: { max: 4, make: b => b.cyl(.035, .045, 2, 5, '#f4ead6', { p: [0, .9, 0] }).box(.05, .36, .62, '#f0653a', { p: [0, 1.68, -.33] }) },
+};
+
+const propMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+const SLOTS = CONFIG.world.chunksAhead + CONFIG.world.chunksBehind + 1;
+const ZERO = new M4().makeScale(0, 0, 0);
+for (const p of Object.values(PROPS)) {
+  const b = new Builder(); p.make(b);
+  p.mesh = new THREE.InstancedMesh(b.build(), propMat, p.max * SLOTS);
+  p.mesh.castShadow = p.mesh.receiveShadow = true; p.mesh.frustumCulled = false;
+  for (let i = 0; i < p.max * SLOTS; i++) p.mesh.setMatrixAt(i, ZERO);
+  scene.add(p.mesh);
+}
+
+/* ===== 6. CHUNKS =======================================================================
+   A ring of SLOTS chunk objects covers the coast around the truck. When one falls out of
+   range its buffers are refilled for a new stretch.                                        */
+const SEA_U = []; for (let u = -66 - 8, s = 9; u > -460; u -= s, s *= 1.16) SEA_U.unshift(u);
+const W_COLS_NEAR = U.findIndex(u => u > 22) + 1;
+const WU = [...SEA_U, ...U.slice(0, W_COLS_NEAR)], WCOLS = WU.length;
+function gridIndex(cols) {
+  const ix = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < cols - 1; c++) { const a = r * cols + c, b = a + cols; ix.push(a, b, a + 1, a + 1, b, b + 1); }
+  return new THREE.BufferAttribute(new Uint16Array(ix), 1);
+}
+const sandIndex = gridIndex(COLS), waterIndex = gridIndex(WCOLS);
+const buf = (n, k) => new THREE.BufferAttribute(new Float32Array(n * k), k);
+const wireMat = new THREE.LineBasicMaterial({ color: '#4a3a35' });
+const WIRE_MAX = 230, POLE_GAP = CHUNK / 2;   // line segments per chunk, pole spacing
+const COL = Object.fromEntries(Object.entries({ beach: '#e3bf88', gold: '#e6b978', crest: '#f8dda6', deep: '#d2a062', bed: '#d6bd86' }).map(([k, v]) => [k, new THREE.Color(v)]));
+
+const poleOn = k => hash(Math.floor(k / 11), 77) < 0.62;                     // poles come in stretches
+const poleX = z => coastX(z) + (trailD(z) + 13) / coastCos(z);
+
+function makeSlot(slot) {
+  const sand = new THREE.BufferGeometry(), nv = COLS * (ROWS + 1);
+  sand.setIndex(sandIndex);
+  for (const [n, k] of [['position', 3], ['color', 3], ['aInfo', 3], ['normal', 3]]) sand.setAttribute(n, buf(nv, k));
+  sand.boundingSphere = new THREE.Sphere(new V3(160, 5, CHUNK / 2), 330);
+  const water = new THREE.BufferGeometry(); water.setIndex(waterIndex);
+  water.setAttribute('position', buf(WCOLS * (ROWS + 1), 3)); water.setAttribute('aInfo', buf(WCOLS * (ROWS + 1), 3));
+  water.boundingSphere = new THREE.Sphere(new V3(-210, 0, CHUNK / 2), 330);
+  const wire = new THREE.BufferGeometry(); wire.setAttribute('position', buf(WIRE_MAX * 2, 3));
+  wire.boundingSphere = new THREE.Sphere(new V3(50, 10, CHUNK / 2), 160);
+  const c = { slot, index: null, sand: new THREE.Mesh(sand, sandMat), water: new THREE.Mesh(water, waterMat), wire: new THREE.LineSegments(wire, wireMat), solids: [], used: {} };
+  c.sand.receiveShadow = c.sand.castShadow = true; c.water.renderOrder = 1; c.wire.castShadow = true;
+  scene.add(c.sand, c.water, c.wire);
+  return c;
+}
+
+const tmpM = new M4(), tmpQ = new THREE.Quaternion(), tmpP = new V3(), tmpS = new V3(), tmpE = new THREE.Euler();
+const H = new Float32Array(COLS * (ROWS + 3));
+function buildChunk(c, index) {
+  c.index = index; c.solids.length = 0;
+  const z0 = index * CHUNK, bx = coastX(z0 + CHUNK / 2), sWrap = ((z0 % WRAP) + WRAP) % WRAP;
+  for (const m of [c.sand, c.water, c.wire]) m.position.set(bx, 0, z0 - originZ);
+
+  // --- ground and water grids ---
+  const P = c.sand.geometry.attributes.position.array, C = c.sand.geometry.attributes.color.array, I = c.sand.geometry.attributes.aInfo.array;
+  const WP = c.water.geometry.attributes.position.array, WI = c.water.geometry.attributes.aInfo.array;
+  const Nm = c.sand.geometry.attributes.normal.array;
+  for (let r = -1, n = 0; r <= ROWS + 1; r++) {                               // heights, with a spare row each side for normals
+    const z = z0 + r * DZ, cx = coastX(z), cs = coastCos(z);
+    for (let j = 0; j < COLS; j++) H[n++] = heightFn(U[j], z, cx + U[j], cs);
+  }
+  let i = 0, w = 0;
+  for (let r = 0; r <= ROWS; r++) {
+    const z = z0 + r * DZ, cx = coastX(z), cs = coastCos(z), td = trailD(z), dz = r * DZ, slope = coastSlope(z);
+    for (let j = 0; j < SEA_U.length; j++, w += 3) { WP[w] = cx + SEA_U[j] - bx; WP[w + 2] = dz; WI[w] = SEA_U[j] * cs; WI[w + 1] = sWrap + dz; WI[w + 2] = -6; }
+    for (let j = 0; j < COLS; j++, i += 3) {
+      const u = U[j], x = cx + u, o = (r + 1) * COLS + j, h = H[o], d = u * cs;
+      const l = Math.max(j - 1, 0), g2 = Math.min(j + 1, COLS - 1), hx = (H[o + g2 - j] - H[o + l - j]) / (U[g2] - U[l]), hz = (H[o + COLS] - H[o - COLS]) / (2 * DZ) - slope * hx, nl = 1 / Math.hypot(hx, 1, hz);
+      Nm[i] = -hx * nl; Nm[i + 1] = nl; Nm[i + 2] = -hz * nl;
+      P[i] = x - bx; P[i + 1] = h; P[i + 2] = dz; I[i] = d; I[i + 1] = sWrap + dz; I[i + 2] = d - td;
+      if (j < W_COLS_NEAR) { WP[w] = x - bx; WP[w + 2] = dz; WI[w] = d; WI[w + 1] = sWrap + dz; WI[w + 2] = h; w += 3; }
+      const n = noise(x / 21 + 40, z / 21), g = smooth(14, 60, d), hi = clamp((h - 3) / 17, 0, 1);
+      for (let k = 0; k < 3; k++) {
+        const key = k === 0 ? 'r' : k === 1 ? 'g' : 'b';
+        let v = lerp(COL.beach[key], COL.gold[key], g * (0.75 + n * 0.25)); v = lerp(v, COL.deep[key], g * (1 - hi) * n * 0.45); v = lerp(v, COL.crest[key], hi * 0.75);
+        C[i + k] = d < 0 ? lerp(COL.beach[key], COL.bed[key], smooth(0, 20, -d)) : v;
+      }
+    }
+  }
+  for (const a of [...Object.values(c.sand.geometry.attributes), ...Object.values(c.water.geometry.attributes)]) a.needsUpdate = true;
+
+  // --- scenery ---
+  const R = rng(index * 7919 + 13), dens = CONFIG.world.scenery;
+  for (const k in PROPS) c.used[k] = 0;
+  // d = distance inland. radius > 0 makes it solid. Returns false if it would block the trail.
+  const place = (type, d, z, s, yaw, radius = 0, sink = 0, tilt = 0, sy = s) => {
+    const p = PROPS[type], x = coastX(z) + d / coastCos(z);
+    if (c.used[type] >= p.max) return false;
+    const y = groundAt(x, z - originZ) - sink;
+    tmpM.compose(tmpP.set(x, y, z - originZ), tmpQ.setFromEuler(tmpE.set(tilt, yaw, tilt * 0.6)), tmpS.set(s, sy, s));
+    p.mesh.setMatrixAt(c.slot * p.max + c.used[type]++, tmpM);
+    if (radius) c.solids.push({ x, z: z - originZ, r: radius, type, y });
+    return true;
+  };
+  const zr = () => z0 + R() * CHUNK;
+  const offTrail = (min, max, z) => trailD(z) + (min + R() * (max - min));
+  const times = n => Math.floor(n * dens + R());
+  const first = index > -1 && index < 2;                                      // keep the opening clear
+
+  for (let n = times(4); n--;) { const z = zr(), s = 0.5 + R() * R() * 2.2; place('rockA', offTrail(9, 110, z), z, s, R() * TAU, s * 0.95, s * 0.15); }
+  for (let n = times(2.5); n--;) { const z = zr(), s = 0.7 + R() * 1.7; place('rockB', offTrail(12, 90, z), z, s, R() * TAU, s * 1.15, s * 0.2); }
+  if (!first) for (let n = times(1.2); n--;) { const z = zr(), s = 0.4 + R() * 0.7, d = 2 + R() * 9; if (trailD(z) - d > 7) place('rockA', d, z, s, R() * TAU, s * 0.95, s * 0.2); }
+  if (!first && R() < 0.25) { const z = zr(); place('rockB', -(7 + R() * 14), z, 1.6 + R(), R() * TAU, 2.2, 0.2); }  // sea stacks
+  for (let n = times(1.6); n--;) {                                            // long thickets of scrub, roughly along the trail
+    const z = zr(), d = offTrail(8, 34, z), len = 6 + Math.floor(R() * 8), drift = (R() - 0.5) * 0.7;
+    for (let k = 0; k < len; k++) { const zz = z + (k - len / 2) * 1.25 + R(); if (zz > z0 && zz < z0 + CHUNK) place('bush', Math.max(d + (zz - z) * drift, trailD(zz) + 6) + (R() - 0.5) * 2.4, zz, 0.8 + R() * 0.9, R() * TAU); }
+  }
+  for (let n = times(5); n--;) { const z = zr(); place('bush', offTrail(6, 95, z), z, 0.6 + R() * 1.0, R() * TAU); }
+  for (let n = times(13); n--;) { const z = zr(); place('grass', R() < 0.3 ? 12 + R() * 6 : offTrail(4, 60, z), z, 0.7 + R() * 0.9, R() * TAU); }
+  for (let n = times(2.2); n--;) { const z = zr(), s = 0.8 + R() * 0.6; place('cactusA', offTrail(9, 85, z), z, s, R() * TAU, 0.45, 0.15); }
+  for (let n = times(1.8); n--;) { const z = zr(), s = 0.8 + R() * 0.6; place('cactusB', offTrail(8, 75, z), z, s, R() * TAU, 0.55, 0.1); }
+  for (let n = times(1.1); n--;) { const z = zr(), d = 7 + R() * 7; if (trailD(z) - d > 6) place('driftwood', d, z, 0.7 + R() * 0.7, R() * TAU); }
+  if (!first && R() < 0.14 * dens) { const z = zr(), d = 8 + R() * 5; if (trailD(z) - d > 7) place('boat', d, z, 1, R() * TAU, 1.7, 0.12, 0.13); }
+  if (!first && R() < 0.12 * dens) { const z = zr(); place('wreck', offTrail(10, 26, z), z, 1, R() * TAU, 1.9, 0.3, 0.09); }
+  if (R() < 0.12 * dens) { const z = zr(); place('sign', offTrail(6, 8, z), z, 1, trailYaw(z) + Math.PI + (R() - 0.5), 0.25, 0); }
+  let shackAt = null;
+  if (R() < 0.32 * dens) {                                                    // shack with a yard of junk
+    const z = z0 + 12 + R() * (CHUNK - 24), type = R() < 0.75 ? 'shackA' : 'shackB', d = trailD(z) + 20 + R() * 10, yaw = trailYaw(z) + (R() - 0.5) * 0.7;
+    if (place(type, d, z, 1, yaw, 0, 0.1)) {
+      shackAt = { d, z };
+      const x = coastX(z) + d / coastCos(z), [hx, hz] = type === 'shackA' ? [2.7, 2.7] : [1.7, 1.6];
+      c.solids.push({ x, z: z - originZ, hx, hz, yaw, r: Math.hypot(hx, hz), type, y: groundAt(x, z - originZ) });
+      for (let n = 1 + Math.floor(R() * 3); n--;) place('barrel', d - 6 + R() * 3, z + 4 + n * 1.3, 1, R() * TAU, 0.45, 0.05, (R() - 0.5) * 0.25);
+      if (R() < 0.7) place('crate', d - 4.5, z - 4.5 - R() * 2, 0.9 + R() * 0.3, R() * TAU, 1, 0.05);
+      if (R() < 0.6) place('tyres', d - 6.5, z - 1 + R() * 2, 1, R() * TAU, 0.8, 0.03);
+    }
+  } else if (!first) {
+    if (R() < 0.2) { const z = zr(); place('barrel', offTrail(8, 20, z), z, 1, R() * TAU, 0.45, 0.2, 0.3); }
+    if (R() < 0.15) { const z = zr(); place('crate', offTrail(8, 20, z), z, 1, R() * TAU, 0.9, 0.15, 0.1); }
+    if (R() < 0.15) { const z = zr(); place('tyres', offTrail(7, 16, z), z, 1, R() * TAU, 0.8, 0.05); }
+  }
+  for (let n = 0; n < 2; n++) { const z = z0 + 16 + n * 32, side = n ? 5.5 : -5.5; place('stake', trailD(z) + side, z, 1, trailYaw(z)); }
+
+  // --- utility poles, fences and sagging wires ---
+  const W = c.wire.geometry.attributes.position.array; W.fill(0); let q = 0;
+  const wire = (ax, ay, az, bx2, by, bz, sag, seg) => {                       // local z in, chunk space out
+    for (let s = 0; s < seg && q < W.length; s++) for (const e of [s, s + 1]) { const t = e / seg; W[q++] = lerp(ax, bx2, t) - bx; W[q++] = lerp(ay, by, t) - sag * 4 * t * (1 - t); W[q++] = lerp(az, bz, t) - (z0 - originZ); }
+  };
+  const top = k => { const z = k * POLE_GAP, x = poleX(z); return { x, z, y: groundAt(x, z - originZ) + 7.25, yaw: trailYaw(z) }; };
+  for (let n = 0; n < 2; n++) {
+    const k = index * 2 + n; if (!poleOn(k)) continue;
+    const a = top(k), b = top(k + 1); place('pole', trailD(a.z) + 13, a.z, 1, a.yaw, 0.35);
+    if (poleOn(k + 1)) for (const o of [-1.1, 1.1]) wire(a.x + Math.cos(a.yaw) * o, a.y, a.z - Math.sin(a.yaw) * o - originZ, b.x + Math.cos(b.yaw) * o, b.y, b.z - Math.sin(b.yaw) * o - originZ, 1.4, 9);
+  }
+  const fence = (d0, za, n, slope) => {                                       // a run of n posts with three wires
+    let prev = null;
+    for (let k = 0; k < n; k++) {
+      const z = za + k * 4.2, d = Math.max(d0 + slope * k * 4.2, trailD(z) + 7), x = coastX(z) + d / coastCos(z), y = groundAt(x, z - originZ);
+      if (z > z0 + CHUNK || !place('post', d, z, 0.9 + R() * 0.25, R() * TAU, 0.2)) break;
+      if (prev) for (const h of [0.65, 1.0, 1.35]) wire(prev[0], prev[1] + h, prev[2], x, y + h, z - originZ, 0.1 + R() * 0.12, 4);
+      prev = [x, y, z - originZ];
+    }
+  };
+  if (shackAt) { fence(shackAt.d - 9, shackAt.z - 14, 4, 0.1); fence(shackAt.d - 8, shackAt.z + 6, 5, 0.5); }
+  else if (R() < 0.35 * dens) { const z = z0 + R() * 14; fence(offTrail(8, 16, z), z, 6 + Math.floor(R() * 7), (R() - 0.5) * 0.3); }
+  c.wire.geometry.attributes.position.needsUpdate = true;
+
+  for (const k in PROPS) {                                                    // hide what this chunk doesn't use
+    const p = PROPS[k]; for (let n = c.used[k]; n < p.max; n++) p.mesh.setMatrixAt(c.slot * p.max + n, ZERO);
+    p.mesh.instanceMatrix.needsUpdate = true;
+  }
+  if (hash(index, 5) < 0.55 && index !== 0) Birds.settle(z0 + hash(index, 6) * CHUNK, 3.5 + hash(index, 8) * 5, index);
+}
+
+const chunks = [];
+let facing = 1;
+function updateChunks(all) {
+  if (Math.sin(cam.yaw + Math.PI / 2) * facing < -0.25) facing = -facing;     // turned round? look the other way
+  const here = Math.floor((truck.z + originZ) / CHUNK), W = CONFIG.world;
+  const lo = here - (facing > 0 ? W.chunksBehind : W.chunksAhead), hi = here + (facing > 0 ? W.chunksAhead : W.chunksBehind);
+  for (let n = 0; n <= hi - lo; n++) {                                        // nearest missing chunk first
+    const i = facing > 0 ? lo + n : hi - n;
+    if (chunks.some(c => c.index === i)) continue;
+    const free = chunks.find(c => c.index === null || c.index < lo || c.index > hi);
+    if (!free) return;
+    buildChunk(free, i);
+    if (!all) return;                                                         // at most one per frame, so no hitches
+  }
+}
+
+function rebase() {                                                           // move the floating origin
+  const shift = Math.floor(truck.z / WRAP) * WRAP; if (!shift) return;
+  originZ += shift; truck.z -= shift; cam.pos.z -= shift; cam.look.z -= shift;
+  for (const c of chunks) { for (const m of [c.sand, c.water, c.wire]) m.position.z -= shift; for (const s of c.solids) s.z -= shift; }
+  for (const p of Object.values(PROPS)) { const a = p.mesh.instanceMatrix.array; for (let i = 14; i < a.length; i += 16) a[i] -= shift; p.mesh.instanceMatrix.needsUpdate = true; }
+  Birds.rebase(shift); Dust.rebase(shift); Tracks.rebase(shift); Gates.place();
+}
+
+// Hazy mesas on the inland horizon. They travel with the camera, so they always look far away.
+const mesas = new THREE.Group();
+{
+  const near = new THREE.MeshBasicMaterial({ color: '#dbb893', fog: false }), far = new THREE.MeshBasicMaterial({ color: '#e6cba8', fog: false });
+  for (let i = 0; i < 17; i++) {
+    const a = -0.5 + i * 0.2 + hash(i, 2) * 0.1, D = 900 + hash(i, 3) * 250, h = 34 + hash(i, 4) * 62, w = 60 + hash(i, 5) * 110;
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(w * (0.45 + hash(i, 9) * 0.3), w, h, 7), D > 1020 ? far : near);
+    m.position.set(Math.cos(a - 0.9) * D, h / 2 - 12, Math.sin(-a + 2.3) * D * 0.9); m.rotation.y = i; mesas.add(m);
+    m.position.x = Math.max(m.position.x, 260);
+  }
+  mesas.traverse(o => { o.frustumCulled = false; }); scene.add(mesas);
+}
+
+/* ===== 7. CHECKPOINTS AND BIRDS ===================================================== */
+const Gates = {
+  pool: [], lastPassed: 0, chain: 0,
+  init() {
+    for (let i = 0; i < 4; i++) {
+      const g = new THREE.Group(), b = new Builder();
+      for (const x of [-6.2, 6.2]) b.cyl(.1, .15, 6.4, 7, '#f4ead6', { p: [x, 2.7, 0] }).cyl(.35, .45, .6, 7, '#8a6242', { p: [x, .05, 0] });
+      for (let k = 0; k < 16; k++) for (let r = 0; r < 2; r++) b.box(.76, .46, .1, (k + r) % 2 ? '#f0653a' : '#fff5e1', { p: [-5.7 + k * .76, 5.1 + r * .46, 0] });
+      const m = new THREE.Mesh(b.build(), propMat); m.castShadow = true; g.add(m);
+      const flagGeo = new THREE.BufferGeometry(); flagGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, .45, 0, 0, -.45, 0, 1.9, 0, 0], 3)); flagGeo.computeVertexNormals();
+      g.userData.mat = new THREE.MeshBasicMaterial({ color: '#f0653a', side: THREE.DoubleSide });
+      g.userData.flags = [-6.2, 6.2].map(x => { const f = new THREE.Mesh(flagGeo, g.userData.mat); f.position.set(x, 6.3, 0); f.castShadow = true; g.add(f); return f; });
+      scene.add(g); this.pool.push(g);
+    }
+  },
+  place() {                                    // keep the pool on the gates around the truck
+    const cur = Math.max(1, Math.floor((truck.z + originZ) / CONFIG.world.gateSpacing));
+    for (let k = cur; k < cur + this.pool.length; k++) {
+      const g = this.pool[k % this.pool.length], z = k * CONFIG.world.gateSpacing, x = trailX(z);
+      g.position.set(x, groundAt(x, z - originZ), z - originZ); g.rotation.y = trailYaw(z); g.userData.k = k;
+    }
+  },
+  update(t, zBefore) {
+    this.place();
+    for (const g of this.pool) {
+      const { k, flags, mat } = g.userData;
+      flags.forEach((f, i) => { f.rotation.y = -0.6 + Math.sin(t * 5 + i + k) * 0.35; });
+      mat.color.set(k <= this.lastPassed ? '#14868c' : '#f0653a');
+      if (k > this.lastPassed && zBefore < g.position.z && truck.z >= g.position.z) {
+        this.lastPassed = k;
+        if (Math.abs(truck.x - g.position.x) < 7.5) {
+          this.chain++;
+          const pts = CONFIG.world.gatePoints * Math.min(this.chain, 4);
+          if (game.mode === 'play') { game.bonus += pts; toast(`Checkpoint +${pts}` + (this.chain > 1 ? `  (${this.chain} in a row)` : '')); Sound.chime(this.chain); }
+          truck.boost = Math.min(1, truck.boost + CONFIG.boost.gateRefill);
+          for (let i = 0; i < 40; i++) Dust.emit(g.position.x + (Math.random() - .5) * 11, g.position.y + 5, g.position.z, (Math.random() - .5) * 5 + truck.vx * .3, 2 + Math.random() * 4, (Math.random() - .5) * 5 + truck.vz * .3, { life: 1.6, size: .28, grow: 0, alpha: 1, gravity: 7, drag: 1, color: i % 3 ? [1, .45, .25] : [1, .96, .86] });
+        } else this.chain = 0;
+      }
+    }
+  },
+};
+
+const Birds = {                                // flocks on the wet sand that scatter as you approach
+  FLOCKS: 8, PER: 7, flocks: [], body: null, wing: null,
+  init() {
+    const n = this.FLOCKS * this.PER, w = '#fdfaf2';
+    this.body = new THREE.InstancedMesh(new Builder().add(ico(.17, 1), w, { p: [0, .24, 0], s: [.8, .8, 1.7] }).add(ico(.1, 0), w, { p: [0, .4, .24] }).add(new THREE.ConeGeometry(.035, .16, 4), '#e58a2c', { p: [0, .39, .39], r: [Math.PI / 2, 0, 0] })
+      .box(.13, .03, .22, '#6d6a70', { p: [0, .26, -.34] }).cyl(.012, .012, .2, 3, '#e58a2c', { p: [.05, .06, 0] }).cyl(.012, .012, .2, 3, '#e58a2c', { p: [-.05, .06, 0] }).build(), propMat, n);
+    const g = new Builder().box(.62, .025, .24, w, { p: [.31, 0, 0] }).box(.2, .03, .2, '#6d6a70', { p: [.68, 0, -.03] }).build();
+    this.wing = new THREE.InstancedMesh(g, propMat, n * 2);
+    for (const m of [this.body, this.wing]) { m.castShadow = true; m.frustumCulled = false; scene.add(m); }
+    for (let f = 0; f < this.FLOCKS; f++) this.flocks.push({ state: 'off', z: -1e9, x: 0, t: 0, birds: Array.from({ length: this.PER }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ph: 0 })) });
+    for (let i = 0; i < n; i++) this.hide(i);
+  },
+  hide(i) { this.body.setMatrixAt(i, ZERO); this.wing.setMatrixAt(i * 2, ZERO); this.wing.setMatrixAt(i * 2 + 1, ZERO); },
+  settle(zAbs, d, seed) {
+    const z = zAbs - originZ, x = coastX(zAbs) + d / coastCos(zAbs);
+    if (Math.hypot(x - truck.x, z - truck.z) < 60) return;
+    let f = this.flocks[0]; for (const o of this.flocks) if (Math.abs(o.z - truck.z) > Math.abs(f.z - truck.z)) f = o;
+    f.state = 'idle'; f.x = x; f.z = z; f.t = 0;
+    f.birds.forEach((b, i) => { b.x = x + (hash(seed, i) - .5) * 5; b.z = z + (hash(seed, i + 20) - .5) * 9; b.y = groundAt(b.x, b.z); b.yaw = hash(seed, i + 40) * TAU; b.ph = hash(seed, i + 60) * 10; });
+  },
+  rebase(s) { for (const f of this.flocks) { f.z -= s; for (const b of f.birds) b.z -= s; } },
+  update(dt, t) {
+    this.flocks.forEach((f, fi) => {
+      if (f.state === 'off') return;
+      const dist = Math.hypot(f.x - truck.x, f.z - truck.z);
+      if (f.state === 'idle' && dist < 14 + truck.speed * 0.5) {
+        f.state = 'fly'; f.t = 0;
+        for (const b of f.birds) { const a = Math.atan2(b.x - truck.x, b.z - truck.z) + (Math.random() - .5) * 1.4; b.vx = Math.sin(a) * 6 - 5 + truck.vx * .3; b.vz = Math.cos(a) * 6 + truck.vz * .45; b.vy = 3.5 + Math.random() * 2.5; }
+        if (game.mode === 'play') Sound.chirp();
+      }
+      if (f.state === 'fly') { f.t += dt; if (f.t > 9) { f.state = 'off'; f.birds.forEach((_, i) => this.hide(fi * this.PER + i)); return; } }
+      f.birds.forEach((b, i) => {
+        const id = fi * this.PER + i; let flap = 1.35, pitch = 0;
+        if (f.state === 'fly') { b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vy += (0.9 - b.vy) * dt * .7; b.yaw = Math.atan2(b.vx, b.vz); flap = Math.sin(t * 17 + b.ph) * .85; pitch = -.25; }
+        else { const st = Math.sin(t * .7 + b.ph * 3); if (st > .75) { b.x += Math.sin(b.yaw) * dt * .7; b.z += Math.cos(b.yaw) * dt * .7; if (Math.hypot(b.x - f.x, b.z - f.z) > 6) b.yaw = Math.atan2(f.x - b.x, f.z - b.z); b.y = groundAt(b.x, b.z); } else if (st < -.5) pitch = .5 * Math.max(0, Math.sin(t * 6 + b.ph)); }
+        tmpQ.setFromEuler(tmpE.set(pitch, b.yaw, 0, 'YXZ'));
+        tmpM.compose(tmpP.set(b.x, b.y, b.z), tmpQ, tmpS.setScalar(1.25)); this.body.setMatrixAt(id, tmpM);
+        for (const s of [1, -1]) {                // folded against the body when standing, flapping in flight
+          const w = birdM.makeRotationFromEuler(tmpE.set(0, f.state === 'fly' ? 0 : s * 1.3, 0, 'XYZ')); if (s < 0) w.multiply(MIRROR);
+          birdM2.makeRotationZ(s * (f.state === 'fly' ? flap : -.15)).multiply(w).setPosition(s * .09, .3, 0);
+          birdM.multiplyMatrices(tmpM, birdM2); this.wing.setMatrixAt(id * 2 + (s > 0 ? 0 : 1), birdM);
+        }
+      });
+    });
+    this.body.instanceMatrix.needsUpdate = this.wing.instanceMatrix.needsUpdate = true;
+  },
+};
+const birdM = new M4(), birdM2 = new M4(), MIRROR = new M4().makeRotationY(Math.PI);
+
+/* ===== 8. TRUCK =======================================================================
+   Arcade model. Each step splits velocity into forward and sideways parts:
+     forward   engine, brakes, drag, slope
+     sideways  fades at the surface's grip rate. While sliding it fades at CONFIG.drift.grip
+               instead, and part of what is lost is handed back as forward speed.
+   Height comes from the four wheels. If the ground drops away faster than gravity, it flies. */
+const WB = 1.55, TW = 0.95, WR = 0.5;          // half wheelbase, half track width, wheel radius
+const truck = {
+  x: 0, y: 0, z: 20, fly: 0, yaw: 0, vx: 0, vy: 0, vz: 0, yawRate: 0, steer: 0, speed: 0, vF: 0, vL: 0, slip: 0,
+  slide: 0, grounded: true, groundY: 0, pitch: 0, roll: 0, depth: 0, surface: CONFIG.surfaces.trail, boost: 1, boosting: false,
+  heave: 0, heaveV: 0, lean: 0, leanV: 0, dive: 0, diveV: 0, acc: 0, wheelH: [0, 0, 0, 0], braking: false, airTime: 0,
+};
+const rig = { root: new THREE.Group(), body: new THREE.Group(), wheels: [], brakeMat: null };
+{
+  const W = new THREE.Color(1.5, 1.46, 1.38), DARK = '#2d2a30', GLASS = '#27343d', TRIM = '#47434a', b = new Builder();
+  b.box(1.72, .22, 4.5, DARK, { p: [0, .62, 0] })                                                   // chassis
+    .box(1.98, .46, 1.0, W, { p: [0, .98, 2.02] }).taper(1.94, .20, 1.55, .92, .94, W, { p: [0, 1.30, 1.72] }, -.03) // nose, bonnet
+    .box(.5, .05, 1.1, DARK, { p: [0, 1.41, 1.68] })                                                // bonnet vent
+    .box(1.98, .52, 1.75, W, { p: [0, .98, .28] })                                                  // doors
+    .taper(1.86, .66, 1.85, .84, .70, GLASS, { p: [0, 1.56, .15] }, -.08)                           // glasshouse
+    .box(1.60, .09, 1.34, W, { p: [0, 1.92, .07] })                                                 // roof
+    .box(1.3, .06, .07, DARK, { p: [0, 2.03, .55] }).box(1.3, .06, .07, DARK, { p: [0, 2.03, -.35] }).box(.06, .06, 1.1, DARK, { p: [.62, 2.05, .1] }).box(.06, .06, 1.1, DARK, { p: [-.62, 2.05, .1] })
+    .box(1.98, .52, .3, W, { p: [0, .98, -2.28] }).box(1.7, .1, 1.7, TRIM, { p: [0, .86, -1.4] })   // tailgate, bed floor
+    .box(.14, .30, 1.7, W, { p: [.92, 1.12, -1.4] }).box(.14, .30, 1.7, W, { p: [-.92, 1.12, -1.4] }) // bed sides
+    .box(2.06, .24, .22, TRIM, { p: [0, .72, 2.55] }).box(1.3, .2, .06, DARK, { p: [0, 1.04, 2.54] }).box(2.0, .2, .2, TRIM, { p: [0, .68, -2.48] })
+    .add(new THREE.TorusGeometry(.33, .14, 6, 12), DARK, { p: [-.25, 1.06, -1.75], r: [Math.PI / 2 - .12, 0, 0] })                // spare wheel
+    .box(.62, .42, .5, '#8b6850', { p: [.45, 1.12, -.95] }).box(.4, .34, .3, '#f0653a', { p: [-.45, 1.08, -.95] })                  // cargo
+    .box(.14, .16, .24, W, { p: [1.12, 1.42, .85] }).box(.14, .16, .24, W, { p: [-1.12, 1.42, .85] });                              // mirrors
+  for (const x of [1, -1]) for (const z of [WB, -WB]) b.taper(.26, .34, 1.32, .8, .72, TRIM, { p: [x * .98, 1.0, z] });              // arches
+  const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .5, metalness: 0, emissive: '#2c2823' });
+  const add = (geo, mat, parent = rig.body) => { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
+  add(b.build(), bodyMat);
+  add(new Builder().box(.36, .18, .06, '#fff1c8', { p: [.72, 1.06, 2.54] }).box(.36, .18, .06, '#fff1c8', { p: [-.72, 1.06, 2.54] }).build(), new THREE.MeshBasicMaterial({ vertexColors: true }));
+  rig.brakeMat = new THREE.MeshBasicMaterial({ color: '#8d2a22' });
+  add(new Builder().box(.2, .3, .06, '#fff', { p: [.84, 1.05, -2.44] }).box(.2, .3, .06, '#fff', { p: [-.84, 1.05, -2.44] }).build(), rig.brakeMat);
+  const wheelGeo = new Builder().add(new THREE.CylinderGeometry(WR, WR, .36, 14), '#2b282d', { r: [0, 0, Math.PI / 2] }).add(new THREE.CylinderGeometry(.27, .27, .38, 7), '#d8d2c6', { r: [0, 0, Math.PI / 2] }).add(new THREE.CylinderGeometry(.1, .1, .41, 6), TRIM, { r: [0, 0, Math.PI / 2] });
+  for (let k = 0; k < 7; k++) { const a = k / 7 * TAU; wheelGeo.box(.37, .07, .14, '#3a363b', { p: [0, Math.cos(a) * WR, Math.sin(a) * WR], r: [a, 0, 0] }); }
+  const wg = wheelGeo.build();
+  for (const [x, z] of [[TW, WB], [-TW, WB], [TW, -WB], [-TW, -WB]]) {     // front left, front right, rear left, rear right
+    const pivot = new THREE.Group(); pivot.position.set(x, WR, z); rig.root.add(pivot);
+    rig.wheels.push({ pivot, spin: add(wg, bodyMat, pivot), x, z });
+  }
+  rig.root.add(rig.body); rig.root.rotation.order = 'YXZ'; scene.add(rig.root);
+}
+
+function resetTruck() {                        // R: back onto the trail, pointing the right way
+  const z = truck.z + originZ;
+  Object.assign(truck, { x: trailX(z), yaw: trailYaw(z), vx: 0, vy: 0, vz: 0, yawRate: 0, slide: 0, heaveV: -1.5, grounded: true });
+  truck.groundY = truck.y = truck.fly = groundAt(truck.x, truck.z);
+  cam.yaw = truck.yaw; Tracks.lift();
+}
+
+function surfaceAt(x, z, y) {
+  truck.depth = Math.max(0, swash(z + originZ, uTime.value) - y);
+  const S = CONFIG.surfaces;
+  if (truck.depth > 0.05) return S.water;
+  if (y < 0.40) return S.wet;
+  return Math.abs(inland(x, z) - trailD(z + originZ)) < 4.5 ? S.trail : S.sand;
+}
+
+function stepTruck(h, input) {
+  const T = truck, C = CONFIG.truck, S = CONFIG.steering, D = CONFIG.drift;
+  const sin = Math.sin(T.yaw), cos = Math.cos(T.yaw);
+  let vF = T.vx * sin + T.vz * cos, vL = T.vx * cos - T.vz * sin;                // forward, left
+  const v0 = vF;
+  T.steer += clamp(input.steer - T.steer, -h * (input.steer ? 5.5 : 8), h * (input.steer ? 5.5 : 8));
+
+  // wheels on the ground
+  const wh = T.wheelH;
+  for (let i = 0; i < 4; i++) { const w = rig.wheels[i]; wh[i] = groundAt(T.x + sin * w.z + cos * w.x, T.z + cos * w.z - sin * w.x); }
+  const front = (wh[0] + wh[1]) / 2, rear = (wh[2] + wh[3]) / 2, left = (wh[0] + wh[2]) / 2, right = (wh[1] + wh[3]) / 2, gy = (front + rear) / 2;
+  const surf = T.surface = surfaceAt(T.x, T.z, gy);
+
+  if (T.grounded) {
+    // --- forward ---
+    T.boosting = !!input.boost && T.boost > 0 && input.throttle > 0;
+    T.boost = clamp(T.boost + (T.boosting ? -h / CONFIG.boost.seconds : h / CONFIG.boost.rechargeSeconds), 0, 1);
+    const top = (T.boosting ? C.boostSpeed : C.topSpeed) / 3.6 * surf.speed;
+    T.braking = false;
+    if (input.throttle > 0 && vF < top) vF += (C.engine + (T.boosting ? C.boostEngine : 0)) * input.throttle * (1 - Math.pow(Math.max(vF, 0) / top, 2.2)) * h;
+    if (input.brake > 0) {
+      if (vF > 0.6) { vF = Math.max(0, vF - C.brake * input.brake * h); T.braking = true; }
+      else if (vF > -C.reverseSpeed / 3.6) vF -= C.engine * 0.7 * input.brake * h;
+    } else if (vF < 0 && input.throttle > 0) vF += C.brake * 0.5 * h;
+    if (vF > top) vF += (top - vF) * damp(1.1, h);
+    vF *= Math.exp(-(surf.drag + T.depth * 1.1 + (input.throttle || input.brake ? 0 : C.coastDrag) + (input.hand ? 0.28 : 0)) * h);
+
+    // --- sideways ---
+    T.slip = Math.hypot(vF, vL) > 3 ? Math.atan2(vL, Math.max(Math.abs(vF), 0.1)) : 0;
+    const holding = Math.abs(T.slip) > 0.28 && input.throttle > 0 && Math.abs(input.steer) > 0.1;
+    T.slide += ((input.hand && Math.abs(vF) > 4 ? 1 : holding ? 0.8 : 0) - T.slide) * damp(input.hand ? 9 : 2.6, h);
+    const grip = lerp(surf.grip, D.grip * (surf === CONFIG.surfaces.wet ? 1.5 : 1), T.slide);
+    const lost = vL * damp(grip, h); vL -= lost; vF += Math.sign(vF) * Math.abs(lost) * D.carry * Math.min(1, Math.abs(T.slip) * 1.6);
+
+    // --- slopes ---
+    const gF = (front - rear) / (2 * WB), gL = (left - right) / (2 * TW), idle = !input.throttle && !input.brake && Math.abs(vF) < 0.7;
+    if (idle) { vF *= Math.exp(-6 * h); vL *= Math.exp(-6 * h); }
+    else { vF -= 9.8 * gF * (gF > 0.35 ? 1.2 : 0.6) * h; vL -= 9.8 * gL * 0.32 * h; }
+
+    // --- steering ---
+    const sp = Math.abs(vF), turn = lerp(S.slowTurn, S.fastTurn, clamp(sp / (C.topSpeed / 3.6), 0, 1));
+    let rate = T.steer * turn * clamp(vF / 7, -1, 1) * lerp(1, D.handbrakeTurn, T.slide);
+    if (vF > 2) rate += clamp(T.slip, -1, 1) * S.selfAlign * lerp(0.6, 1, Math.abs(T.slip));
+    T.yawRate += (rate - T.yawRate) * damp(S.response * lerp(1, 0.55, T.slide), h);
+  } else { T.yawRate *= Math.exp(-0.8 * h); T.boosting = false; T.braking = false; T.slide *= Math.exp(-h); }
+
+  T.yaw += T.yawRate * h;
+  T.vx = vF * sin + vL * cos; T.vz = vF * cos - vL * sin;
+
+  // --- soft edges of the world: deep water and far desert nudge you back ---
+  const d = inland(T.x, T.z), out = d < 0 ? smooth(1.0, 2.6, T.depth) * 26 : -smooth(170, 260, d) * 16;
+  if (out) { const n = trailYaw(T.z + originZ); T.vx += Math.cos(n) * out * h; T.vz -= Math.sin(n) * out * h; }
+
+  T.x += T.vx * h; T.z += T.vz * h;
+  collide(T);
+
+  // --- height, jumps and landings ---
+  const groundV = clamp((gy - T.groundY) / h, -30, 14); T.groundY = gy;
+  // "fly" is where the truck would be if it were thrown. Small gaps are absorbed by the
+  // suspension (STICK), so it only really leaves the ground over proper crests.
+  const STICK = 0.12; T.vy -= C.gravity * h; T.fly += T.vy * h;
+  const hit = groundV - T.vy, gap = T.fly - gy;
+  if (gap <= 0) { T.fly = gy; T.vy = groundV; }
+  if (gap <= STICK) {
+    if (!T.grounded && T.airTime > 0.18) { T.heaveV -= Math.min(hit, 12) * 0.42; cam.shake = Math.min(0.5, hit * 0.035); if (hit > 3) { Sound.thud(hit / 14); landDust(hit); } }
+    T.grounded = true; T.airTime = 0; T.y = gy;
+  } else { T.grounded = false; T.airTime += h; T.y = T.fly - STICK; }
+
+  // --- body: attitude follows the wheels, with springs for roll, dive and bounce ---
+  const follow = damp(T.grounded ? 14 : 1.2, h);
+  T.pitch += ((T.grounded ? Math.atan2(front - rear, 2 * WB) : -0.12) - T.pitch) * follow;
+  T.roll += ((T.grounded ? Math.atan2(left - right, 2 * TW) : 0) - T.roll) * follow;
+  T.acc += ((vF - v0) / h - T.acc) * damp(8, h);
+  const lat = T.yawRate * vF;
+  T.leanV += ((clamp(lat * 0.0075, -0.16, 0.16) - T.lean) * 95 - T.leanV * 9) * h; T.lean += T.leanV * h;
+  T.diveV += ((clamp(T.acc * 0.0055, -0.11, 0.08) - T.dive) * 95 - T.diveV * 9) * h; T.dive += T.diveV * h;
+  T.heaveV += (-T.heave * 150 - T.heaveV * 10 - clamp(groundV, -6, 6) * 0.5 * (T.grounded ? 1 : 0)) * h; T.heave = clamp(T.heave + T.heaveV * h, -0.2, 0.22);
+  T.vF = vF; T.vL = vL; T.speed = Math.hypot(T.vx, T.vz);
+}
+
+function landDust(hit) { for (let i = 0; i < 16; i++) { const a = Math.random() * TAU; Dust.puff(truck.x + Math.cos(a) * 1.4, truck.y + .2, truck.z + Math.sin(a) * 1.4, Math.cos(a) * 3 + truck.vx * .4, 1, Math.sin(a) * 3 + truck.vz * .4, .8 + hit * .05); } }
+
+function collide(T) {                          // two circles (nose and tail) against circles and boxes
+  if (T.hitCool > 0) T.hitCool -= 1 / 120;
+  for (const c of chunks) {
+    if (c.index === null || Math.abs(c.sand.position.z + CHUNK / 2 - T.z) > CHUNK / 2 + 12) continue;
+    for (const s of c.solids) {
+      const far = s.r + 3.6; if (Math.abs(s.x - T.x) > far || Math.abs(s.z - T.z) > far || T.y > s.y + s.r + 1.2) continue;
+      for (const o of [1.35, -1.35]) {
+        const px = T.x + Math.sin(T.yaw) * o, pz = T.z + Math.cos(T.yaw) * o, R = 1.08; let nx, nz, pen;
+        if (s.hx) {                            // rotated box: work in its own frame
+          const c1 = Math.cos(s.yaw), s1 = Math.sin(s.yaw), dx = px - s.x, dz = pz - s.z, lx = dx * c1 - dz * s1, lz = dx * s1 + dz * c1;
+          const qx = clamp(lx, -s.hx, s.hx), qz = clamp(lz, -s.hz, s.hz); let ex = lx - qx, ez = lz - qz, dist = Math.hypot(ex, ez);
+          if (dist > R) continue;
+          if (dist < 1e-4) { const ax = s.hx - Math.abs(lx), az = s.hz - Math.abs(lz); if (ax < az) { ex = Math.sign(lx) || 1; ez = 0; dist = -ax; } else { ex = 0; ez = Math.sign(lz) || 1; dist = -az; } } else { ex /= dist; ez /= dist; }
+          nx = ex * c1 + ez * s1; nz = -ex * s1 + ez * c1; pen = R - dist;
+        } else {
+          const dx = px - s.x, dz = pz - s.z, dist = Math.hypot(dx, dz) || 0.01; pen = R + s.r - dist; if (pen <= 0) continue; nx = dx / dist; nz = dz / dist;
+        }
+        T.x += nx * pen; T.z += nz * pen;
+        const vn = T.vx * nx + T.vz * nz;
+        if (vn < 0) {
+          const k = CONFIG.truck, keep = vn < -3 && !(T.hitCool > 0) ? k.hitSlowdown : 1;
+          T.vx = (T.vx - nx * vn * (1 + k.bounce)) * keep; T.vz = (T.vz - nz * vn * (1 + k.bounce)) * keep;
+          if (vn < -2.5 && !(T.hitCool > 0)) { T.hitCool = 0.4; T.heaveV += 1.4; T.yawRate += clamp((nx * Math.cos(T.yaw) - nz * Math.sin(T.yaw)) * o * -vn * 0.05, -1, 1); cam.shake = clamp(-vn * 0.03, 0.1, 0.6); Sound.thud(-vn / 16); landDust(4); }
+        }
+      }
+    }
+  }
+}
+
+function poseTruck(dt) {
+  const T = truck; rig.root.position.set(T.x, T.y, T.z); rig.root.rotation.set(-T.pitch, T.yaw, T.roll);
+  rig.body.position.y = T.heave; rig.body.rotation.set(-T.dive, 0, T.lean);
+  rig.wheels.forEach((w, i) => {
+    const plane = T.y + Math.tan(T.pitch) * w.z + Math.tan(T.roll) * w.x, y = T.grounded ? clamp(T.wheelH[i] - plane, -.2, .26) : -.2;
+    w.pivot.position.y += (WR + y - w.pivot.position.y) * damp(25, dt);
+    if (i < 2) w.pivot.rotation.y = T.steer * CONFIG.steering.wheelAngle;
+    w.spin.rotation.x += (i > 1 && input.hand ? 0 : T.vF / WR) * dt;
+  });
+  rig.brakeMat.color.set(T.braking || input.hand ? '#ff4a33' : '#8d2a22');
+}
+
+/* ===== 9. PARTICLES AND TYRE TRACKS ================================================= */
+const Dust = {                                 // one ring buffer of soft points for dust, spray and confetti
+  MAX: CONFIG.quality.High.particles, limit: 0, head: 0, p: [], points: null, carry: [0, 0], ambient: 0,
+  init() {
+    this.p = Array.from({ length: this.MAX }, () => ({ age: 1, life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, size: 1, grow: 0, alpha: 0, gravity: 0, drag: 0 }));
+    const g = new THREE.BufferGeometry(), dyn = (n, k) => { const a = buf(this.MAX, k); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; };
+    this.aP = dyn('position', 3); this.aI = dyn('aInfo', 3); this.aC = dyn('aColor', 3);
+    this.points = new THREE.Points(g, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, fog: true,
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uScale: { value: 500 } }]),
+      vertexShader: `attribute vec3 aInfo, aColor; uniform float uScale; varying vec4 vC; varying float vSeed;
+        #include <fog_pars_vertex>
+        void main(){ vC = vec4(aColor, aInfo.y); vSeed = aInfo.z; vec4 mvPosition = modelViewMatrix*vec4(position,1.);
+          gl_Position = projectionMatrix*mvPosition; gl_PointSize = aInfo.x*uScale/max(-mvPosition.z,.1);
+          #include <fog_vertex>
+        }`,
+      fragmentShader: `varying vec4 vC; varying float vSeed;
+        #include <fog_pars_fragment>
+        ${GLSL_NOISE}
+        void main(){ vec2 q = gl_PointCoord*2.-1.; float r = length(q);
+          float big = step(0., vSeed), n = big*(vn(q*1.7 + vSeed*40., 4096.) + .5*vn(q*4. + vSeed*17., 4096.) - .75);
+          float a = vC.a * mix(1.-smoothstep(.25,1.,r), (1.-smoothstep(.15,1., r + n*.55))*(1.-smoothstep(.65,1.,r)), big); if (a < .004) discard;
+          gl_FragColor = vec4(vC.rgb*(1. - big*(.13*q.y + .16*n + .05)), a);
+          #include <fog_fragment>
+        }`,
+    }));
+    this.points.frustumCulled = false; this.points.renderOrder = 3; scene.add(this.points);
+  },
+  emit(x, y, z, vx, vy, vz, o) {
+    if (!this.limit) return;
+    const p = this.p[this.head], c = o.color; this.aC.setXYZ(this.head, c[0], c[1], c[2]); this.head = (this.head + 1) % this.limit;
+    p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz; p.age = 0; p.life = o.life; p.size = o.size; p.grow = o.grow; p.alpha = o.alpha; p.gravity = o.gravity; p.drag = o.drag;
+    p.seed = o.grow > .5 ? Math.random() : -1;
+  },
+  puff(x, y, z, vx, vy, vz, s = 1) { const k = Math.random() * .07; this.emit(x, y, z, vx, vy, vz, { life: 1.6 + Math.random() * 1.9, size: 1.0 * s, grow: 2.6 * s, alpha: .62, gravity: -.1, drag: 1.7, color: [.98 - k, .88 - k, .69 - k] }); },
+  fromTruck(dt) {
+    const T = truck, sin = Math.sin(T.yaw), cos = Math.cos(T.yaw), wet = T.surface === CONFIG.surfaces.water, q = this.limit / this.MAX;
+    const slide = Math.abs(T.vL), work = T.grounded ? T.speed * .75 + slide * 4.5 + (input.throttle ? Math.max(0, 14 - T.speed) * 1.6 : 0) : 0;
+    for (const i of [0, 1]) {
+      const w = rig.wheels[i + 2], x = T.x + sin * w.z + cos * w.x, z = T.z + cos * w.z - sin * w.x;
+      if (wet && T.grounded && T.speed > 1.5) {
+        this.carry[i] += T.speed * 4.2 * (0.6 + Math.min(T.depth, .6)) * CONFIG.effects.spray * (.35 + q * .65) * dt;
+        for (; this.carry[i] > 1; this.carry[i]--) {
+          const side = (i ? -1 : 1) * (1 + Math.random() * 3.5), up = 1.5 + Math.random() * T.speed * .20, f = Math.random();
+          if (f < .8) this.emit(x + cos * side * .1 + sin * Math.random() * 2, T.y + T.depth, z - sin * side * .1 + cos * Math.random() * 2, T.vx * .55 + cos * side, up, T.vz * .55 - sin * side, { life: .45 + Math.random() * .5, size: .08 + Math.random() * Math.random() * .4, grow: .3, alpha: .7, gravity: 10, drag: .6, color: [.97, .99, .96] });
+          else this.emit(x, T.y + T.depth + .08, z, cos * side * .4, .1, -sin * side * .4, { life: 1.8, size: .8, grow: 1.3, alpha: .4, gravity: 0, drag: 1.5, color: [1, .99, .95] });
+        }
+      } else if (work > 2) {
+        this.carry[i] += work * T.surface.dust * CONFIG.effects.dust * (.25 + q * .75) * 2.6 * dt;
+        for (; this.carry[i] > 1; this.carry[i]--) { const f = Math.random() * dt; this.puff(x - T.vx * f + (Math.random() - .5) * .5, T.y + .25, z - T.vz * f + (Math.random() - .5) * .5, T.vx * .28 + (Math.random() - .5) * 2, .7 + Math.random() * 1.5, T.vz * .28 + (Math.random() - .5) * 2, .75 + Math.min(slide, 12) * .05 + T.speed * .008); }
+      }
+    }
+  },
+  rebase(s) { for (const p of this.p) p.z -= s; },
+  update(dt) {
+    const P = this.aP.array, I = this.aI.array;
+    for (let i = 0; i < this.MAX; i++) {
+      const p = this.p[i]; if (p.age >= p.life) { I[i * 3 + 1] = 0; P[i * 3 + 1] = -999; continue; }
+      p.age += dt; const k = Math.exp(-p.drag * dt); p.vx = p.vx * k + .5 * dt; p.vz *= k; p.vy = p.vy * k - p.gravity * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const t = Math.min(1, p.age / p.life);
+      P[i * 3] = p.x; P[i * 3 + 1] = p.y; P[i * 3 + 2] = p.z;
+      I[i * 3] = (p.size + p.grow * Math.sqrt(t) * 1.4) * 1; I[i * 3 + 1] = p.alpha * Math.min(1, t * 9) * (1 - t) * (p.grow > .5 ? 1 : 1.6); I[i * 3 + 2] = p.seed;
+    }
+    this.aP.needsUpdate = this.aI.needsUpdate = this.aC.needsUpdate = true;
+  },
+};
+
+const Tracks = {                               // ring buffer of ground-hugging quads, faded by age in the shader
+  N: 1500, head: 0, last: [null, null, null, null], mesh: null,
+  init() {
+    const g = new THREE.BufferGeometry(), ix = new Uint16Array(this.N * 6);
+    for (let i = 0; i < this.N; i++) ix.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3], i * 6);
+    g.setIndex(new THREE.BufferAttribute(ix, 1));
+    this.aP = buf(this.N * 4, 3); this.aI = buf(this.N * 4, 3); g.setAttribute('position', this.aP); g.setAttribute('aInfo', this.aI);
+    for (let i = 0; i < this.N * 4; i++) this.aI.setXYZ(i, 0, -1e6, 0);
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, fog: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { life: { value: CONFIG.effects.trackSeconds } }]),
+      vertexShader: `attribute vec3 aInfo; uniform float uTime, life; varying float vA, vU;
+        #include <fog_pars_vertex>
+        void main(){ vU = aInfo.x; vA = aInfo.z*(1.-smoothstep(.35,1.,(uTime-aInfo.y)/life)); vec4 mvPosition = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mvPosition;
+          #include <fog_vertex>
+        }`,
+      fragmentShader: `varying float vA, vU;
+        #include <fog_pars_fragment>
+        void main(){ float u = abs(vU), g = smoothstep(.30,.55,u)*(1.-smoothstep(.72,1.,u)); // two pressed grooves per tyre
+          float a = vA*(.35*(1.-smoothstep(.75,1.,u)) + .65*g); if (a < .01) discard; gl_FragColor = vec4(.40,.27,.17, a*.62);
+          #include <fog_fragment>
+        }`,
+    }));
+    this.mesh.material.uniforms.uTime = uTime; this.mesh.frustumCulled = false; scene.add(this.mesh);
+  },
+  lift() { this.last = [null, null, null, null]; },
+  rebase(s) { const a = this.aP.array; for (let i = 2; i < a.length; i += 3) a[i] -= s; for (const l of this.last) if (l) { l.z -= s; l.az -= s; l.bz -= s; } this.aP.needsUpdate = true; },
+  update() {
+    const T = truck; if (!T.grounded || T.surface === CONFIG.surfaces.water) return this.lift();
+    const sin = Math.sin(T.yaw), cos = Math.cos(T.yaw), dark = clamp(.55 + Math.abs(T.vL) * .06 + (T.braking ? .3 : 0), 0, 1);
+    for (let i = 0; i < 4; i++) {
+      const w = rig.wheels[i], x = T.x + sin * w.z + cos * w.x, z = T.z + cos * w.z - sin * w.x, l = this.last[i];
+      const dx = l ? x - l.x : 0, dz = l ? z - l.z : 0, len = Math.hypot(dx, dz);
+      if (l && len < .7) continue;
+      if (l && len > 6) { this.last[i] = null; continue; }
+      const nx = l ? dz / len : cos, nz = l ? -dx / len : -sin, hw = .24;
+      const n = { x, z, ax: x + nx * hw, az: z + nz * hw, bx: x - nx * hw, bz: z - nz * hw, dark };
+      n.ay = groundAt(n.ax, n.az) + .035; n.by = groundAt(n.bx, n.bz) + .035;
+      if (l) {
+        const v = this.head * 4, t = uTime.value; this.head = (this.head + 1) % this.N;
+        this.aP.setXYZ(v, l.ax, l.ay, l.az); this.aP.setXYZ(v + 1, l.bx, l.by, l.bz); this.aP.setXYZ(v + 2, n.ax, n.ay, n.az); this.aP.setXYZ(v + 3, n.bx, n.by, n.bz);
+        this.aI.setXYZ(v, 1, l.t ?? t, l.dark); this.aI.setXYZ(v + 1, -1, l.t ?? t, l.dark); this.aI.setXYZ(v + 2, 1, t, dark); this.aI.setXYZ(v + 3, -1, t, dark);
+        for (const a of [this.aP, this.aI]) { a.addUpdateRange(v * 3, 12); a.needsUpdate = true; }
+      }
+      n.t = uTime.value; this.last[i] = n;
+    }
+  },
+};
+
+/* ===== 10. AUDIO =======================================================================
+   Everything is synthesised. Three oscillators make the engine, filtered noise makes tyres,
+   surf and splashes. The context is only created after the first click, tap or key press.   */
+const Sound = {
+  ctx: null, muted: false, rpm: 0, gear: 0,
+  start() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    const x = this.ctx = new AC(), gain = (v, to) => { const g = x.createGain(); g.gain.value = v; g.connect(to); return g; };
+    this.master = gain(this.muted ? 0 : CONFIG.volume, x.destination);
+    const len = x.sampleRate * 2, nb = this.noiseBuf = x.createBuffer(1, len, x.sampleRate), a = nb.getChannelData(0); for (let i = 0; i < len; i++) a[i] = Math.random() * 2 - 1;
+    this.engGain = gain(0, this.master); this.engFilter = x.createBiquadFilter(); this.engFilter.type = 'lowpass'; this.engFilter.Q.value = 2; this.engFilter.connect(this.engGain);
+    this.osc = [['sawtooth', 1, .5], ['square', .5, .45], ['sawtooth', 1.012, .35]].map(([type, mul, v]) => { const o = x.createOscillator(); o.type = type; o.connect(gain(v, this.engFilter)); o.start(); return { o, mul }; });
+    const loop = (type, f, q) => { const s = x.createBufferSource(), fl = x.createBiquadFilter(), g = gain(0, this.master); s.buffer = nb; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; s.connect(fl); fl.connect(g); s.start(0, Math.random()); return { fl, g }; };
+    this.tyre = loop('bandpass', 700, .7); this.surf = loop('lowpass', 520, .3); this.wind = loop('bandpass', 380, .5); this.splash = loop('highpass', 1300, .3);
+  },
+  update(dt, on) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const T = truck, t = this.ctx.currentTime, set = (p, v, k = .06) => p.setTargetAtTime(v, t, k), sp = Math.abs(T.vF), top = CONFIG.truck.boostSpeed / 3.6;
+    // fake gearbox: revs climb within each of five gears, and pitch rises overall with speed
+    const g = Math.min(4, Math.floor(sp / top * 5.2)), within = clamp(sp / top * 5.2 - g, 0, 1), thr = input.throttle || input.brake * .4;
+    const rpm = .12 + within * .5 + g * .09 + thr * .1 + (T.grounded ? 0 : .22) + T.slide * .12; this.rpm += (rpm - this.rpm) * damp(7, dt);
+    const f = 42 + this.rpm * 112; for (const o of this.osc) set(o.o.frequency, f * o.mul, .03);
+    set(this.engFilter.frequency, 220 + this.rpm * 700 + thr * 500 + (T.boosting ? 500 : 0)); set(this.engGain.gain, on ? .07 + thr * .07 + this.rpm * .05 : 0);
+    const dry = T.surface !== CONFIG.surfaces.water, gr = T.grounded ? 1 : 0;
+    set(this.tyre.g.gain, on && dry ? gr * (Math.min(sp / 40, 1) * .07 + clamp(Math.abs(T.vL) / 12, 0, 1) * .30) : 0); set(this.tyre.fl.frequency, 420 + sp * 12 + Math.abs(T.vL) * 45);
+    set(this.splash.g.gain, on && !dry ? gr * Math.min(T.speed / 22, 1) * .3 : 0);
+    set(this.surf.g.gain, on ? (.10 + .06 * Math.sin(uTime.value * .62)) * (1 - smooth(5, 110, inland(T.x, T.z)) * .85) : 0, .3); set(this.wind.g.gain, on ? Math.min(sp / 50, 1) * .10 : 0, .2);
+  },
+  blip(type, f0, f1, dur, vol, delay = 0) {
+    if (!this.ctx) return; const x = this.ctx, t = x.currentTime + delay, o = x.createOscillator(), g = x.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + .05);
+  },
+  thud(s) { s = clamp(s, .15, 1); this.blip('sine', 130, 38, .28, .55 * s); this.blip('triangle', 260, 70, .1, .2 * s); },
+  chime(n) { const b = 523 * Math.pow(2, Math.min(n - 1, 4) * 2 / 12); [1, 1.26, 1.5].forEach((m, i) => this.blip('triangle', b * m, b * m * .999, .5, .16, i * .08)); },
+  chirp() { for (let i = 0; i < 5; i++) { const f = 1900 + Math.random() * 900; this.blip('sine', f, f * .62, .16, .045, i * .09 + Math.random() * .05); } },
+  mute(m) { this.muted = m; if (this.ctx) this.master.gain.setTargetAtTime(m ? 0 : CONFIG.volume, this.ctx.currentTime, .03); store('mute', m ? 1 : 0); $('bMute').textContent = m ? 'Unmute' : 'Mute'; $('bMute2').textContent = m ? 'Unmute' : 'Mute'; },
+};
+
+/* ===== 11. CAMERA =======================================================================
+   A drone on a lazy tether. Its heading eases toward the direction of travel, its anchor
+   trails the truck, and it aims at a point ahead of where the truck is going.              */
+const cam = { yaw: 0, pos: new V3(), look: new V3(), view: 0, back: 20, height: 10, ahead: 8, side: 0, slide: 1, fov: CONFIG.camera.fov, shake: 0, init: false };
+function updateCamera(dt, t) {
+  const C = CONFIG.camera, T = truck, title = game.mode === 'title';
+  const v = title ? { back: 15, height: 8.5, lookAhead: 7, seaward: 0 } : C.views[cam.view], ease = damp(title ? 9 : 2.4, dt);
+  cam.back += (v.back - cam.back) * ease; cam.height += (v.height - cam.height) * ease; cam.ahead += (v.lookAhead - cam.ahead) * ease; cam.side += (v.seaward - cam.side) * ease;
+  let want = T.yaw; if (T.vF > 4) want += clamp(T.slip, -1, 1) * 0.75;                        // look where it is going, not where it points
+  cam.yaw += wrapPi(want + (title ? -0.5 : 0) - cam.yaw) * damp(C.turnLag, dt);
+  const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), narrow = camera.aspect < 1 ? 1.25 : 1, zoom = C.zoom * narrow;
+  const k = cam.init ? damp(C.moveLag, dt) : 1;
+  cam.look.x += (T.x - cam.look.x) * k; cam.look.y += (T.y - cam.look.y) * (cam.init ? damp(5, dt) : 1); cam.look.z += (T.z - cam.look.z) * k; cam.init = true;
+  const cy = trailYaw(T.z + originZ), ox = -Math.cos(cy) * cam.side, oz = Math.sin(cy) * cam.side;   // toward the sea
+  cam.pos.set(cam.look.x - s * cam.back * zoom + ox, cam.look.y + cam.height * zoom, cam.look.z - c * cam.back * zoom + oz);
+  cam.pos.y = Math.max(cam.pos.y, groundAt(cam.pos.x, cam.pos.z) + 2.4, 1.8);
+  cam.shake *= Math.exp(-6 * dt);
+  camera.position.copy(cam.pos); camera.position.x += Math.sin(t * 61) * cam.shake * .5; camera.position.y += Math.sin(t * 73) * cam.shake * .5;
+  const a = cam.ahead + T.speed * .13;
+  camera.lookAt(T.x * .5 + cam.look.x * .5 + s * a + ox, cam.look.y + 1, T.z * .5 + cam.look.z * .5 + c * a + oz);
+  const want2 = C.fov + C.fovBoost * smooth(12, CONFIG.truck.boostSpeed / 3.6, T.speed) + (T.boosting ? 3 : 0);
+  cam.fov += (want2 - cam.fov) * damp(2.5, dt);
+  if (Math.abs(camera.fov - cam.fov) > .01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
+  // Behind the title menu the picture slides aside so the truck isn't hidden by text
+  cam.slide += ((title ? 1 : 0) - cam.slide) * (title ? 1 : damp(3, dt));
+  if (cam.slide > .002) { const w = innerWidth, h = innerHeight, wide = w > h; camera.setViewOffset(w, h, wide ? -w * .20 * cam.slide : 0, wide ? 0 : h * .24 * cam.slide, w, h); }
+  else if (camera.view && camera.view.enabled) camera.clearViewOffset();
+  Dust.points.material.uniforms.uScale.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360));
+  sky.position.copy(camera.position); mesas.position.set(camera.position.x, 0, camera.position.z);
+
+  // The shadow map follows the action, snapped to whole texels so shadow edges don't shimmer
+  const px = 124 / (sun.shadow.mapSize.x || 1024), cx = T.x + s * 24, cz = T.z + c * 24;
+  sunR.set(0, 1, 0).cross(SUN).normalize(); sunU.crossVectors(SUN, sunR);
+  const pr = cx * sunR.x + cz * sunR.z, pu = cx * sunU.x + cz * sunU.z, dr = Math.round(pr / px) * px - pr, du = Math.round(pu / px) * px - pu;
+  sun.target.position.set(cx, 0, cz).addScaledVector(sunR, dr).addScaledVector(sunU, du); sun.position.copy(sun.target.position).addScaledVector(SUN, 170);
+}
+const sunR = new V3(), sunU = new V3();
+
+/* ===== 12. INPUT ==================================================================== */
+const keys = new Set(), held = new Set();      // keyboard keys down, touch buttons down
+const input = { throttle: 0, brake: 0, steer: 0, hand: false, boost: false };
+function readInput() {
+  const k = (...n) => n.some(x => keys.has(x)), h = n => held.has(n);
+  input.throttle = k('KeyW', 'ArrowUp') || h('tGas') ? 1 : 0; input.brake = k('KeyS', 'ArrowDown') || h('tBrake') ? 1 : 0;
+  input.steer = (k('KeyA', 'ArrowLeft') || h('tL') ? 1 : 0) - (k('KeyD', 'ArrowRight') || h('tR') ? 1 : 0);
+  input.hand = k('Space') || h('tDrift'); input.boost = k('ShiftLeft', 'ShiftRight') || h('tBoost');
+  if (h('tBoost')) input.throttle = 1;
+}
+function autopilot() {                         // drives the truck behind the title screen
+  const z = truck.z + originZ + 15, x = trailX(z) + Math.sin(z / 37) * 2, a = wrapPi(Math.atan2(x - truck.x, 15) - truck.yaw);
+  input.throttle = truck.speed < 17 ? .8 : 0; input.brake = 0; input.steer = clamp(a * 2.2, -1, 1); input.hand = input.boost = false;
+}
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const playing = game.mode === 'play';
+  if (playing && /^(Arrow|Space)/.test(e.code)) e.preventDefault();
+  if (e.repeat) return;
+  if (e.code === 'KeyM') { Sound.mute(!Sound.muted); return; }
+  if (e.code === 'Escape' || e.code === 'KeyP') { if (playing) pause(); else if (game.mode === 'pause') resume(); return; }
+  if (!playing) return;
+  keys.add(e.code); Sound.start();
+  if (e.code === 'KeyR') resetTruck();
+  if (e.code === 'KeyC') { cam.view = (cam.view + 1) % CONFIG.camera.views.length; toast(CONFIG.camera.views[cam.view].name); store('view', cam.view); }
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => { keys.clear(); held.clear(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { saveBest(); if (game.mode === 'play') pause(); } });
+addEventListener('pagehide', () => saveBest());
+addEventListener('contextmenu', e => e.preventDefault());
+if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+addEventListener('touchstart', () => document.body.classList.add('touch'), { once: true, passive: true });
+for (const b of document.querySelectorAll('#touch button')) {
+  const up = () => { held.delete(b.id); b.classList.remove('down'); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} held.add(b.id); b.classList.add('down'); Sound.start(); });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, up);
+}
+
+/* ===== 13. GAME STATE AND HUD ======================================================= */
+const load = (k, d) => { try { const v = localStorage.getItem('dune-tide:' + k); return v === null ? d : JSON.parse(v); } catch { return d; } };
+const store = (k, v) => { try { localStorage.setItem('dune-tide:' + k, JSON.stringify(v)); } catch {} };
+const game = { mode: 'title', dist: 0, maxZ: 0, drift: 0, bonus: 0, combo: 1, chain: 0, grace: 0, drifting: false, best: { dist: 0, score: 0, ...load('best', {}) }, hadBest: false, told: false };
+const score = () => Math.floor(game.dist + game.drift + game.bonus);
+const fmt = n => Math.floor(n).toLocaleString('en-US');
+const fmtD = m => m < 1000 ? `${Math.floor(m)} m` : `${(m / 1000).toFixed(2)} km`;
+const setText = (el, s) => { if (el.textContent !== s) el.textContent = s; };
+
+let toastTimer; function toast(s) { const e = $('toast'); e.textContent = s; e.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => e.classList.remove('on'), 1700); }
+function saveBest() {
+  if (game.mode === 'title') return; const b = game.best, s = score();
+  if (game.dist > b.dist || s > b.score) { b.dist = Math.max(b.dist, Math.floor(game.dist)); b.score = Math.max(b.score, s); store('best', b); }
+}
+function newRun() {
+  saveBest(); Object.assign(game, { mode: 'play', dist: 0, maxZ: truck.z + originZ, drift: 0, bonus: 0, combo: 1, chain: 0, grace: 0, told: false, hadBest: game.best.score > 0 });
+  Gates.chain = 0; Gates.lastPassed = Math.floor((truck.z + originZ) / CONFIG.world.gateSpacing); truck.boost = 1; showUI();
+}
+function showUI() {
+  $('start').hidden = game.mode !== 'title'; $('pause').hidden = game.mode !== 'pause'; $('hud').hidden = game.mode === 'title'; $('touch').classList.toggle('live', game.mode === 'play');
+  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+}
+function pause() {
+  saveBest(); game.mode = 'pause'; keys.clear(); held.clear();
+  $('pauseInfo').textContent = `This run: ${fmtD(game.dist)}, ${fmt(score())} points. Best: ${fmtD(game.best.dist)}, ${fmt(game.best.score)} points.`; showUI(); Sound.update(.1, false);
+}
+function resume() { game.mode = 'play'; showUI(); Sound.start(); last = performance.now(); }
+
+const QUALS = Object.keys(CONFIG.quality); let quality = load('quality', 'High'), resScale = 1;
+if (!QUALS.includes(quality)) quality = 'High';
+function setQuality(q) {
+  quality = q; store('quality', q); const Q = CONFIG.quality[q]; resScale = 1; perf.n = perf.sum = 0;
+  sun.castShadow = Q.shadows > 0; if (Q.shadows) { sun.shadow.mapSize.set(Q.shadows, Q.shadows); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  Dust.limit = Math.min(Q.particles, Dust.MAX); Dust.head = 0;
+  $('bQual').textContent = q === 'Medium' ? 'Med' : q; $('bQual2').textContent = $('bQual3').textContent = 'Quality: ' + q; resize();
+}
+function resize() {
+  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, CONFIG.quality[quality].pixelRatio) * resScale);
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+const nextQuality = () => setQuality(QUALS[(QUALS.indexOf(quality) + 1) % QUALS.length]);
+
+function updateScore(dt) {
+  const G = game, D = CONFIG.drift, T = truck, z = T.z + originZ;
+  if (z > G.maxZ) { G.dist += (z - G.maxZ) / coastCos(z); G.maxZ = z; }
+  G.drifting = T.grounded && T.vF > 6 && Math.abs(T.slip) > D.minAngle;
+  if (G.drifting) {
+    G.combo = Math.min(D.comboMax, G.combo + D.comboGain * dt); G.grace = D.comboGrace;
+    const p = D.points * T.speed * Math.min(Math.abs(T.slip), 1.2) * G.combo * dt; G.drift += p; G.chain += p;
+  } else if (T.grounded) { G.grace -= dt; if (G.grace < 0) { G.combo = Math.max(1, G.combo - D.comboDecay * dt); if (G.combo <= 1) G.chain = 0; } }
+  if (G.hadBest && !G.told && score() > G.best.score) { G.told = true; toast('New personal best'); }
+}
+
+const mapCtx = $('map').getContext('2d'); let hudTick = 0;
+function updateHUD() {
+  const T = truck, G = game, kmh = T.speed * 3.6;
+  setText($('kmh'), String(Math.round(kmh))); $('arc').setAttribute('stroke-dasharray', `${clamp(kmh / CONFIG.truck.boostSpeed, 0, 1) * 100} 200`); $('arc').setAttribute('stroke', T.boosting ? '#ff8a5c' : '#fff5e1');
+  $('boostBar').style.transform = `scaleX(${T.boost.toFixed(3)})`;
+  $('combo').classList.toggle('on', G.chain > 15); $('comboBar').style.transform = `scaleX(${clamp((G.combo - 1) / (CONFIG.drift.comboMax - 1), 0, 1).toFixed(3)})`;
+  if (hudTick++ % 4) return;
+  setText($('surface'), T.grounded ? T.surface.name : 'Airborne'); setText($('score'), fmt(score())); setText($('dist'), fmtD(G.dist));
+  setText($('best'), `Best ${fmtD(Math.max(G.best.dist, G.dist))}, ${fmt(Math.max(G.best.score, score()))} pts`);
+  if (G.chain > 15) { setText($('mult'), 'x' + G.combo.toFixed(1)); setText($('pts'), `Drift +${fmt(G.chain)}`); }
+  if (hudTick % 240 === 1) saveBest();
+  drawMap();
+}
+function drawMap() {                           // up is along the coast, right is out to sea
+  const c = mapCtx, S = 312, k = 1.05, cx = S / 2, cy = S * .66, X = x => cx - (x - truck.x) * k, Y = z => cy - (z - truck.z) * k;
+  const line = off => { c.beginPath(); for (let y = -8; y <= S + 8; y += 8) { const z = truck.z + (cy - y) / k + originZ; c.lineTo(X(coastX(z) + (off < 0 ? trailD(z) : off) / coastCos(z)), y); } };
+  const sea = off => { line(off); c.lineTo(S + 400, S + 8); c.lineTo(S + 400, -8); c.closePath(); };
+  c.fillStyle = '#dca765'; c.fillRect(0, 0, S, S); c.fillStyle = '#ecd0a0'; sea(16); c.fill(); c.fillStyle = '#7fb39c'; sea(0); c.fill();
+  c.strokeStyle = '#fff8e8'; c.lineWidth = 3; line(0); c.stroke();
+  c.strokeStyle = 'rgba(110,70,45,.65)'; c.lineWidth = 4; c.setLineDash([12, 10]); line(-1); c.stroke(); c.setLineDash([]);
+  for (const g of Gates.pool) { const y = Y(g.position.z); if (y < -10 || y > S + 10) continue; c.fillStyle = g.userData.k <= Gates.lastPassed ? '#14868c' : '#f0653a'; c.fillRect(X(g.position.x) - 15, y - 4, 30, 8); }
+  c.fillStyle = '#4a372c'; for (const h of chunks) for (const s of h.solids) if (s.hx) c.fillRect(X(s.x) - 5, Y(s.z) - 5, 10, 10);
+  c.save(); c.translate(cx, cy); c.rotate(-truck.yaw); c.fillStyle = '#fff'; c.strokeStyle = '#2c2430'; c.lineWidth = 4; c.lineJoin = 'round'; c.beginPath(); c.moveTo(0, -15); c.lineTo(11, 12); c.lineTo(0, 6); c.lineTo(-11, 12); c.closePath(); c.stroke(); c.fill(); c.restore();
+}
+
+/* ===== 14. MAIN LOOP ================================================================ */
+const perf = { n: 0, sum: 0 };
+let last = performance.now(), acc = 0;
+const STEP = 1 / 120;                          // physics runs at a fixed rate, whatever the display does
+function advance(dt) {                         // one frame of game time
+  uTime.value += dt;
+  if (game.mode === 'title') autopilot(); else readInput();
+  const zBefore = truck.z; acc += dt; while (acc >= STEP) { stepTruck(STEP, input); acc -= STEP; }
+  poseTruck(dt); Gates.update(uTime.value, zBefore); Dust.fromTruck(dt); Dust.update(dt); Tracks.update(); Birds.update(dt, uTime.value);
+  if (game.mode === 'play') { updateScore(dt); updateHUD(); }
+  rebase(); updateCamera(dt, uTime.value); updateChunks(false); Sound.update(dt, game.mode === 'play');
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  const raw = (now - last) / 1000; last = now;
+  if (game.mode !== 'pause') {
+    advance(clamp(raw, 0, 0.05));
+    if (CONFIG.autoResolution && raw < .25 && ++perf.n > 60) {   // skip the first second, then judge 90-frame averages
+      perf.sum += raw; if (perf.n >= 150) { if (perf.sum / 90 > 1 / 42 && resScale > .55) { resScale *= .85; resize(); } perf.n = 60; perf.sum = 0; }
+    }
+  }
+  renderer.render(scene, camera);
+}
+
+Gates.init(); Birds.init(); Dust.init(); Tracks.init();
+for (let i = 0; i < SLOTS; i++) chunks.push(makeSlot(i));
+cam.view = clamp(load('view', 0) | 0, 0, CONFIG.camera.views.length - 1);
+resetTruck(); updateChunks(true); setQuality(quality); Sound.mute(!!load('mute', 0));
+
+$('bStart').onclick = () => { Sound.start(); newRun(); };
+$('bResume').onclick = resume;
+$('bNew').onclick = () => { resetTruck(); newRun(); Sound.start(); last = performance.now(); };
+$('bPause').onclick = pause;
+$('bMute').onclick = $('bMute2').onclick = e => { Sound.mute(!Sound.muted); e.currentTarget.blur(); };
+$('bQual').onclick = $('bQual2').onclick = $('bQual3').onclick = e => { nextQuality(); e.currentTarget.blur(); };
+if (game.best.score) $('bestStart').textContent = `Your best: ${fmtD(game.best.dist)}, ${fmt(game.best.score)} points`;
+$('bStart').textContent = 'Start driving'; $('bStart').disabled = false;
+window.GAME = { CONFIG, truck, game, cam, input, keys, renderer, advance, chunks, scene, camera, get originZ() { return originZ; } };   // handy in the browser console
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

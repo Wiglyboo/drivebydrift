@@ -1,0 +1,11 @@
+load ms 4896
+steer help visible false
+mode row visible false pit
+pit | fight | board | false |  | Go!
+down pit | fight | board | true | STANDINGS Driver Damage Kills Deaths Points 1st Sir Skids 3 0 0 3 2nd  | Go!
+held, speed 69 pit | fight | board | true | STANDINGS Driver Damage Kills Deaths Points 1st Granny Torque 46 0 0 4 | Go!
+up pit | fight | board | false |  | Go!
+window left pit | fight | board | false |  | Go!
+end pit | end | board | true | GRANNY TORQUE WINS Driver Damage Kills Deaths Points 1st Granny Torque | Go!
+end, tab tapped pit | end | board | true | GRANNY TORQUE WINS Driver Damage Kills Deaths Points 1st Granny Torque | Go!
+place2 529,19,572,44; mTitle 584,22,691,41; mTime 703,19,751,44; guns 475,662,541,700; hpbar 547,662,761,683; nitro 547,687,761,700; slots 767,662,805,700; speedo 1142,605,1258,705; frame 1126,14,1258,146

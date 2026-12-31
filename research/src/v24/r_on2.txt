@@ -1,0 +1,14 @@
+B 44.2 Brute target lost 349 shooter sees hp 62 target sees {"cans":1,"fires":0,"burn":0,"shield":0,"sh":0,"guard":0,"roll":0,"shots":1} shooter {"cans":1,"fires":0,"burn":0,"shield":0,"sh":0,"guard":0,"roll":0,"shots":1}
+B 50.4 Hotrod target lost 57 shooter sees hp 353 target sees {"cans":0,"fires":0,"burn":0,"shield":0,"sh":0,"guard":0,"roll":0,"shots":4} shooter {"cans":0,"fires":0,"burn":159,"shield":0,"sh":0,"guard":0,"roll":0,"shots":4}
+B 54.9 Rig target lost 72 shooter sees hp 336 target sees {"cans":0,"fires":0,"burn":0,"shield":0,"sh":0,"guard":0,"roll":0,"shots":1} shooter {"cans":0,"fires":0,"burn":0,"shield":0,"sh":0,"guard":0,"roll":0,"shots":1}
+B 59.3 Pickup target lost 70 shooter sees hp 340 target sees {"cans":0,"fires":0,"burn":0,"shield":0,"sh":0,"guard":0,"roll":0,"shots":2} shooter {"cans":0,"fires":0,"burn":0,"shield":0,"sh":0,"guard":0,"roll":0,"shots":1}
+B 63.8 Scrapper target lost 72 shooter sees hp 340 target sees {"cans":0,"fires":0,"burn":0,"shield":0,"sh":0,"guard":0,"roll":0,"shots":1} shooter {"cans":0,"fires":0,"burn":0,"shield":0,"sh":0,"guard":0,"roll":0,"shots":1}
+B 68.3 Bus target lost 198 shooter sees hp 213 target sees {"cans":0,"fires":0,"burn":0,"shield":0,"sh":0,"guard":0,"roll":0,"shots":3} shooter {"cans":0,"fires":0,"burn":0,"shield":0,"sh":0,"guard":0,"roll":0,"shots":3}
+B 72.8 Camper target lost 136 shooter sees hp 275 target sees {"cans":0,"fires":0,"burn":0,"shield":0,"sh":0,"guard":0,"roll":0,"shots":5} shooter {"cans":0,"fires":0,"burn":0,"shield":0,"sh":0,"guard":0,"roll":0,"shots":5}
+B 77.3 Hearse target lost 91 shooter sees hp 320 target sees {"cans":0,"fires":0,"burn":0,"shield":0,"sh":0,"guard":0,"roll":0,"shots":1} shooter {"cans":0,"fires":0,"burn":0,"shield":0,"sh":0,"guard":0,"roll":0,"shots":1}
+B 80.2 oil beside: lost -12 puddles here 1 there 1
+B 81.8 on the oil: lost 12
+B 88.9 stuck 1 after Q here 0 shooter sees stuck 0
+B 91.1 lost after shaking 0 roll seen {"cans":1,"fires":0,"burn":0,"shield":0,"sh":0,"guard":0,"roll":2.6046406685039267,"shots":1}
+B 94.5 shield on: health lost 0 shield left 143 shooter sees shield 144
+B 100.5 shove Q: lost 33 top speed after 13.6 guard seen {"cans":0,"fires":0,"burn":0,"shield":0,"sh":0,"guard":17,"roll":0,"shots":0}
