@@ -10,6 +10,12 @@ In a Zone battle the driver with the most wrecks carries a bounty. One gun per v
 
 A wrecked car comes back at the same place, as a ghost for 3 seconds: it drives, but cannot shoot or be shot.
 
+On the start screen the vehicles stand in a carousel: change them with the arrows on the screen or on the keyboard. Each one has its own story and condition.
+
+The Arena has eight round ramps that can be driven from every side and fourteen patches of tall grass. A car in the grass has no name tag and no mark on the map until someone is within 16 m, or it shoots or gets hit (`CONFIG.arena.grass`). A Brute canister on the ground has two circles: drive into the small yellow one and it sticks to your car, the big red one is the blast.
+
+Settings, Look: Realistic, or Pixel (a small picture with few colours, which is also the lightest to draw).
+
 Standard keys: W A S D drive, Space brakes, Shift is nitro, which refills by itself, the mouse aims, left click fires the vehicle's gun, right click uses the shield you picked up, Q and E roll to the side (the War Rig, the Bus and the Brute shove with the shoulder instead). When a match ends you have 15 seconds to press Restart (or Enter), otherwise you go back to the main menu. Holding Tab shows the leaderboard, P pauses, M turns the sound off. Everything can be changed under Settings. The camera view (3rd person, drone or top down) is under Settings too. Made for laptops and desktops.
 
 Three ways to play:
