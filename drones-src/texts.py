@@ -13,12 +13,12 @@ T={
 for k,(a,e,b,m) in T.items():
     S,n=re.subn(r"  "+k+r": \['.*?', (\[[^\]]*\]), '.*?'\],\n",lambda x:"  %s: ['%s', %s, '%s', '%s', '%s'],\n"%(k,a,x.group(1),e,b,m),S,count=1); assert n==1,k
 sub("Everyone against everyone in a colosseum for 4 minutes.","Everyone against everyone for 4 minutes, in drones built from old cars, inside a steel dome.")
-sub(" In the tall grass you have no name tag and no mark on the map, until someone is within 16 m or you shoot or get hit."," The gun points where the nose points, so aim by turning. Heavy drones turn slower. Fly through a ring of tyres for speed and nitro, and over a big fan for a free lift.")
+sub(" In the tall grass you have no name tag and no mark on the map, until someone is within 16 m or you shoot or get hit."," The gun on the roof follows the mouse pointer, and the drone turns after it. Heavy drones turn slower. Fly through a ring of tyres for speed and nitro, and over a big fan for a free lift.")
 sub("Drive over a power-up to take it","Fly through a power-up to take it"); sub("you can drive, but not shoot","you can fly, but not shoot")
-sub("'Drive'], [k('gun'), 'Gun. Every vehicle has its own, the mouse aims']","'Fly, in the direction you look'], [k('brake', 'down'), 'Climb and sink'], ['<kbd>Mouse</kbd>', 'Look and aim. Esc gives the mouse back'], [k('gun'), 'Gun. Every drone has its own']")
+sub("'Drive'], [k('gun'), 'Gun. Every vehicle has its own, the mouse aims']","'Fly to the pointer, back and sideways'], [k('brake', 'down'), 'Climb and sink'], ['<kbd>Mouse</kbd>', 'The gun follows the pointer, the drone turns after it. Esc gives the mouse back'], [k('gun'), 'Gun. Every drone has its own']")
 sub("[k('brake'), 'Brake. With the wheel turned: slide. In the air: flip or roll'], [k('reset'), 'Put the car upright'], ","")
 sub("<small>3rd person sits behind the car. Drone and Top down show more of the arena.</small>","<small>From the nose is what a drone camera sees.</small>")
-sub("<span>Mouse camera</span><div id=\"oCam\"></div><small>The view follows the pointer while you drive.</small>","<span>Mouse speed</span><div id=\"oCam\"></div><small>How far the drone turns when you move the mouse.</small></div>\n  <div class=\"opt\"><span>Mouse up and down</span><div id=\"oFlip\"></div><small>Reversed: pull back to climb, like a plane.</small>")
+sub("<span>Mouse camera</span><div id=\"oCam\"></div><small>The view follows the pointer while you drive.</small>","<span>Mouse speed</span><div id=\"oCam\"></div><small>How fast the pointer moves and the drone turns.</small></div>\n  <div class=\"opt\"><span>Mouse up and down</span><div id=\"oFlip\"></div><small>Reversed: pull back to climb, like a plane.</small>")
 i=S.index("this.pick('oCam'"); j=S.index(");",i); print(S[i:j+220])
 sub(S[i:S.index("});",i)+3],"this.pick('oCam', [['Slow', .6], ['Normal', 1], ['Fast', 1.6]], LOOK.sens, v => { LOOK.sens = v; store('sens', v); }); this.pick('oFlip', [['Normal', 0], ['Reversed', 1]], LOOK.flip ? 1 : 0, v => { LOOK.flip = v; store('flipY', v); });")
 # the map shows who is above or below you

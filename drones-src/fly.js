@@ -19,8 +19,13 @@ const solidBox = (x, y, z, hx, hy, hz, yaw, k = 'metal') => ORB.solids.push({ x,
 function ray(x, y, z, dx, dy, dz, max, r = .1) { let s = 0; for (let i = 0; i < 60 && s < max; i++) { const d = sdf(x + dx * s, y + dy * s, z + dz * s) - r; if (d < .05) return s; s += Math.max(d, .15); } return Math.min(s, max); }   // how far you can see
 
 /* ---- how a drone flies. The weight decides: light ones dart, heavy ones drift, turn slowly and lean less ---- */
-const FLIGHT = { speed: .74, boost: .80, accel: [36, 17], turn: [5.4, 2.1], tilt: [.50, .27], stop: [1.9, .95], hold: 1.7 };
+const FLIGHT = { speed: .74, boost: .80, accel: [44, 25], turn: [5.0, 2.7], tilt: [.46, .25], stop: [3.6, 2.2], hold: 3.4 };
 const flightOf = V => V.fly ??= (() => { const w = heavy(V), F = FLIGHT, t = lerp(F.turn[0], F.turn[1], clamp((1.35 - V.turn) / .7, 0, 1) * .5 + w * .5); return { w, top: V.top / 3.6 * F.speed, fast: V.boost / 3.6 * F.boost, acc: lerp(F.accel[0], F.accel[1], w), turn: t, tilt: lerp(F.tilt[0], F.tilt[1], w), stop: lerp(F.stop[0], F.stop[1], w) }; })();
+const offN = { x: 0, y: 0, z: 0, k: '' };
+function glideOff(F, h) {                      // steering help: just before a wall it turns the speed along the wall, instead of a crash
+  const T = F.T, R = Math.max(1.15, F.V.hw * .52) + F.V.hl * .4, v = Math.hypot(T.vx, T.vy, T.vz); if (v < 4) return;
+  for (const s of [.16, .42]) { const d = sdf(T.x + T.vx * s, T.y + 1.1 + T.vy * s, T.z + T.vz * s, offN) - R; if (d >= .8) continue; const n = offN, vn = T.vx * n.x + T.vy * n.y + T.vz * n.z; if (vn >= 0) continue; const f = vn * damp(s < .3 ? 11 : 5, h) * clamp((.8 - d) / 2, .25, 1); T.vx -= n.x * f; T.vy -= n.y * f; T.vz -= n.z * f; }
+}
 const hullN = { x: 0, y: 0, z: 0, k: '' };
 function bounce(F, h) {                        // the shell, the sand and everything that hangs in here
   const T = F.T, V = F.V, R = Math.max(1.15, V.hw * .52), L = V.hl * .55, s = Math.sin(T.yaw), c = Math.cos(T.yaw); T.near = 99;
@@ -32,7 +37,7 @@ function fly(F, h, I) {                        // one step. I: want = [x, y, z] 
   T.boosting = (sup || !!I.boost && T.boost > 0) && go > .1 && !on(F, 'jam'); if (T.boosting && !was) T.boostAt = t; if (T.boosting && !sup && game.mode !== 'title') T.boost = Math.max(0, T.boost - h / CONFIG.boost.seconds);
   const top = (T.boosting ? S.fast * (sup ? B$.superSpeed : 1) : S.top) * k, acc = S.acc * (T.boosting ? 1.75 : 1), v = Math.hypot(T.vx, T.vy, T.vz);
   // air holds it back in proportion to the speed, so that it runs up to its top speed and glides on when you let go
-  let dr = acc / top; if (v > top * 1.05) dr = Math.max(dr, 1.4); const idle = go < .05, e = Math.exp(-(idle ? S.stop : dr) * h); T.vx = T.vx * e + wx * acc * h; T.vy = T.vy * e + wy * acc * h; T.vz = T.vz * e + wz * acc * h;
+  let dr = acc / top; if (v > top * 1.05) dr = Math.max(dr, 1.4); const back = v > 3 && T.vx * wx + T.vy * wy + T.vz * wz < -.3 * v * go; if (back) dr += 2.2; const idle = go < .05, e = Math.exp(-(idle ? S.stop : dr) * h); T.vx = T.vx * e + wx * acc * h; T.vy = T.vy * e + wy * acc * h; T.vz = T.vz * e + wz * acc * h;
   if (!idle) { const a = (T.vx * wx + T.vy * wy + T.vz * wz) / (go * go || 1), f = damp(FLIGHT.hold * (1.15 - S.w * .5), h); T.vx += (wx * a - T.vx) * f * (a > 0 ? 1 : .5); T.vy += (wy * a - T.vy) * f; T.vz += (wz * a - T.vz) * f * (a > 0 ? 1 : .5); }   // the drift across the way you push fades
   { const n = F.bot >= 0 ? F.bot + 1 : 0; T.vx += Math.sin(t * 1.1 + n) * .5 * h; T.vz += Math.cos(t * .87 + n * 2) * .5 * h; T.vy += Math.sin(t * 1.7 + n) * .7 * h; }   // it never hangs perfectly still
   for (const f of ORB.fans) { const d = Math.hypot(T.x - f.x, T.z - f.z), y = T.y - PIT.H; if (d < f.r && y < f.top) T.vy += (1 - y / f.top) * (1 - (d / f.r) ** 4) * f.lift * h; }
@@ -41,15 +46,25 @@ function fly(F, h, I) {                        // one step. I: want = [x, y, z] 
   const e1 = wrapPi(I.yaw - T.yaw), r = clamp(e1 * 11, -S.turn, S.turn) * (on(F, 'jam') ? .5 : 1); T.yawRate += (r - T.yawRate) * damp(16, h); T.yaw += T.yawRate * h; T.nose = (T.nose || 0) + clamp((clamp(I.pitch, -1.25, 1.25) - (T.nose || 0)) * 11, -S.turn, S.turn) * h;
   const s = Math.sin(T.yaw), c = Math.cos(T.yaw), aF = wx * s + wz * c, aL = wx * c - wz * s, tilt = S.tilt * (T.boosting ? 1.3 : 1), q = damp(lerp(9, 4.5, S.w), h); T.tF = (T.tF || 0) + (-aF * tilt - (T.tF || 0)) * q; T.tL = (T.tL || 0) + (-aL * tilt - clamp(T.yawRate * v * .006, -.45, .45) - (T.tL || 0)) * q;
   T.wobAt ??= 0; const wob = T.wob ? T.wob * Math.exp(-(t - T.wobAt) * 4) : 0; T.pitch = T.nose * .72 + T.tF + wob * Math.sin((t - T.wobAt) * 22) * .22; T.roll = T.tL + wob * Math.cos((t - T.wobAt) * 19) * .25 + Math.sin(t * 1.3 + (F.bot || 0)) * .012;
-  T.gas = go > .1; T.push = go; T.x += T.vx * h; T.y += T.vy * h; T.z += T.vz * h; bounce(F, h); ram(F); if (F.dead) return; if (T.hop) HOP.turn(T, h); if (!T.hop && T.hopNext > 1e8) { T.hopNext = t + (V.roll || 1.3); T.barrel = 0; }
+  T.gas = go > .1; T.push = go; glideOff(F, h); T.x += T.vx * h; T.y += T.vy * h; T.z += T.vz * h; bounce(F, h); ram(F); if (F.dead) return; if (T.hop) HOP.turn(T, h); if (!T.hop && T.hopNext > 1e8) { T.hopNext = t + (V.roll || 1.3); T.barrel = 0; }
   T.grounded = false; T.braking = T.hand = false; T.surface = CONFIG.surfaces.sand; T.fly = T.y; T.vF = T.vx * s + T.vz * c; T.vL = T.vx * c - T.vz * s; T.speed = Math.hypot(T.vx, T.vy, T.vz); if (!Number.isFinite(T.x + T.y + T.z)) Battle.place(F);
   if (game.mode === 'play') for (const g of ORB.rings) { const x = T.x - g.x, y = T.y + 1 - g.y, z = T.z - g.z, d = x * g.nx + z * g.nz, p = F.rng?.[g.i]; (F.rng ??= [])[g.i] = d; if (p === undefined || p * d > 0 || Math.abs(d) > 4 || Math.hypot(x, y, z) > g.r || t < (F.ringAt || 0)) continue; F.ringAt = t + .8; const w = 11 / (T.speed || 1); T.vx += T.vx * w; T.vy += T.vy * w; T.vz += T.vz * w; T.boost = Math.min(1, T.boost + .45); g.hit = t; if (F.me) { Sound.blip('sawtooth', 160, 640, .3, .22); cam.shake = Math.max(cam.shake, .2); } }   // a tyre ring: speed and nitro for whoever flies through
 }
 const LOOK = { yaw: 0, pitch: 0, lock: false, want: [0, 0, 0], sens: load('sens', 1), flip: load('flipY', 0),
   dir(o = 0) { const p = this.pitch; return [Math.sin(this.yaw) * Math.cos(p), Math.sin(p), Math.cos(this.yaw) * Math.cos(p)]; },
-  move(dx, dy) { const k = .0021 * this.sens * (camera.fov / 62); this.yaw = wrapPi(this.yaw - dx * k); this.pitch = clamp(this.pitch - dy * k * (this.flip ? -1 : 1), -1.35, 1.35); },
-  frame(dt) {                                  // without a captured mouse the pointer steers: the further from the middle, the faster it turns
-    if (this.lock) { Guns.mouse = [innerWidth / 2, innerHeight / 2]; Guns.seen = true; return; } if (game.mode !== 'play' || Me.dead || !Guns.seen || !Guns.live || M.ph === 'end') return; const w = innerWidth, h = innerHeight, x = Guns.mouse[0] / w * 2 - 1, y = Guns.mouse[1] / h * 2 - 1, f = v => Math.sign(v) * Math.max(0, Math.abs(v) - .10) ** 1.5 * 3.1; this.yaw = wrapPi(this.yaw - f(x) * dt); this.pitch = clamp(this.pitch - f(y) * .6 * dt * (this.flip ? -1 : 1), -1.35, 1.35); },
+  px: 0, py: 0, vx: 0, vy: 0,
+  centre() { this.px = innerWidth / 2; this.py = innerHeight / 2; this.vx = this.vy = 0; },
+  move(dx, dy) { const k = this.sens * .9; this.px = clamp(this.px + dx * k, 0, innerWidth); this.py = clamp(this.py + dy * k, 0, innerHeight); },
+  frame(dt) {                                  // the pointer aims the gun. The further it is from the middle, the faster the drone turns after it
+    if (this.lock) { Guns.mouse = [this.px, this.py]; Guns.seen = true; } if (game.mode !== 'play' || Me.dead || !Guns.seen || M.ph === 'end' || this.out && !this.lock) { this.vx = this.vy = 0; return; }
+    const w = innerWidth, h = innerHeight, x = clamp(Guns.mouse[0] / w * 2 - 1, -1, 1), y = clamp(Guns.mouse[1] / h * 2 - 1, -1, 1), f = v => Math.sign(v) * (clamp((Math.abs(v) - LOOK.calm) / (1 - LOOK.calm), 0, 1)) ** 1.35, top = Math.min(3.3, flightOf(car).turn * .74) * (.6 + .4 * this.sens), k = damp(12, dt);
+    this.vx += (-f(x) * top - this.vx) * k; this.vy += (-f(y) * top * .62 * (this.flip ? -1 : 1) - this.vy) * k; this.yaw = wrapPi(this.yaw + this.vx * dt); this.pitch = clamp(this.pitch + this.vy * dt, -1.2, 1.2);
+    if (Math.abs(y) < LOOK.calm * 1.3) this.pitch *= Math.exp(-.45 * dt);   // it levels itself out slowly
+  },
+  calm: .13,
+  point() {                                    // the direction from the eye through the pointer
+    if (!Guns.seen || Me.dead) return [this.yaw, this.pitch]; const t = Math.tan(camera.fov * Math.PI / 360), a = (Guns.mouse[0] / innerWidth * 2 - 1) * t * camera.aspect, b = (1 - Guns.mouse[1] / innerHeight * 2) * t, p = this.pitch, y = this.yaw, fw = Math.cos(p) - b * Math.sin(p), up = Math.sin(p) + b * Math.cos(p), x = Math.sin(y) * fw - Math.cos(y) * a, z = Math.cos(y) * fw + Math.sin(y) * a; return [Math.atan2(x, z), Math.atan2(up, Math.hypot(x, z))];
+  },
   grab() { if (this.lock || game.mode !== 'play' || M.ph === 'end') return; try { const p = canvas.requestPointerLock?.({ unadjustedMovement: true }); p?.catch?.(er => { if (er?.name === 'SecurityError') { this.bad = true; return; } try { canvas.requestPointerLock()?.catch?.(() => {}); } catch {} }); } catch {} },
   let() { if (document.pointerLockElement) { this.free = true; document.exitPointerLock(); } },
 };
@@ -64,7 +79,9 @@ Move.ready = F => now() >= (F.V.move === 'shove' ? F.shv?.next || 0 : F.T.hopNex
 Nitro.step = function (h) { if (this.left <= 0) return; const N = CONFIG.boost, k = Math.min(h, this.left) / N.pushSeconds * N.push, w = LOOK.want, l = Math.hypot(...w); this.left -= h; if (l < .1) return; truck.vx += w[0] / l * k; truck.vy += w[1] / l * k; truck.vz += w[2] / l * k; };
 stepTruck = function (h) {
   if (game.mode === 'title') { const T = truck; T.x = HOME[0]; T.z = HOME[1]; T.y = groundAt(T.x, T.z) + 1.5; T.vx = T.vy = T.vz = T.speed = T.vF = T.vL = 0; T.pitch = T.roll = 0; return; }
-  const [fx, fy, fz] = LOOK.dir(), cy = Math.cos(LOOK.yaw), sy = Math.sin(LOOK.yaw), f = input.throttle - input.brake, l = input.steer, u = (act('brake') ? 1 : 0) - (act('down') ? 1 : 0); LOOK.want = [fx * f + cy * l, fy * f + u, fz * f - sy * l]; fly(Me, h, { want: LOOK.want, yaw: LOOK.yaw, pitch: LOOK.pitch, boost: input.boost });
+// the body turns toward the pointer at its own pace, and W pushes where the nose points: so you fly to the pointer, in a curve. The gun is already there
+  const [ay, ap] = LOOK.point(), T = truck, n = T.nose || 0, fp = Math.sign(n) * Math.max(0, Math.abs(n) - .10) * 1.09, cy = Math.cos(T.yaw), sy = Math.sin(T.yaw), cp = Math.cos(fp), f = input.throttle - input.brake, l = input.steer, u = (act('brake') ? 1 : 0) - (act('down') ? 1 : 0);
+  LOOK.want = [sy * cp * f + cy * l, Math.sin(fp) * f + u, cy * cp * f - sy * l]; fly(Me, h, { want: LOOK.want, yaw: ay, pitch: ap, boost: input.boost });
 };
 poseTruck = function (T, R, dt) {
   R.root.rotation.set(-T.pitch + T.flip, T.yaw, T.roll + T.barrel); const y = Math.sin(uTime.value * 2.1 + R.root.id) * .07;
@@ -75,10 +92,10 @@ Dust.fromTruck = function (T, dt) {            // the wind of the rotors stirs u
   const y = T.y - flatAt(T.x, T.z), V = T.fighter?.V || car; if (game.mode === 'title' || y > 11 || !this.limit) return; T.puffs = (T.puffs || 0) + (1 - y / 11) * dt * 46 * (this.limit / this.MAX + .2); for (; T.puffs > 1; T.puffs--) { const a = Math.random() * TAU, r = V.hw * (.7 + Math.random() * .8), g = flatAt(T.x, T.z), v = 5 + (11 - y) * .6; this.puff(T.x + Math.sin(a) * r, g + .15, T.z + Math.cos(a) * r, Math.sin(a) * v, .7 + Math.random(), Math.cos(a) * v, .55 + Math.random() * .5); }
 };
 Tracks.update = () => {};
-setTruck = function (x, z, yaw, y) { Object.assign(truck, { x, z, yaw, vx: 0, vy: 0, vz: 0, yawRate: 0, slide: 0, heaveV: 0, grounded: false, airTime: 0, flip: 0, barrel: 0, flipV: 0, barrelV: 0, spun: 0, pitch: 0, roll: 0, nose: 0, tF: 0, tL: 0, hop: null, lean: 0, dive: 0, heave: 0 }); truck.groundY = groundAt(x, z); truck.y = truck.fly = y ?? truck.groundY + 1.5; cam.yaw = LOOK.yaw = yaw; LOOK.pitch = 0; };
+setTruck = function (x, z, yaw, y) { Object.assign(truck, { x, z, yaw, vx: 0, vy: 0, vz: 0, yawRate: 0, slide: 0, heaveV: 0, grounded: false, airTime: 0, flip: 0, barrel: 0, flipV: 0, barrelV: 0, spun: 0, pitch: 0, roll: 0, nose: 0, tF: 0, tL: 0, hop: null, lean: 0, dive: 0, heave: 0 }); truck.groundY = groundAt(x, z); truck.y = truck.fly = y ?? truck.groundY + 1.5; cam.yaw = LOOK.yaw = yaw; LOOK.pitch = 0; LOOK.centre(); };
 
-/* ---- aiming and shooting in three dimensions. The gun is fixed to the front and only swivels a little ---- */
-const SWIVEL = { yaw: .22, pitch: .62 }, eul = new THREE.Euler(0, 0, 0, 'YXZ'), quat = new THREE.Quaternion(), gv = new V3(), gw = new V3();
+/* ---- aiming and shooting in three dimensions. The gun stands on the roof and turns 135 degrees to each side ---- */
+const SWIVEL = { yaw: 2.36, pitch: 1.0 }, eul = new THREE.Euler(0, 0, 0, 'YXZ'), quat = new THREE.Quaternion(), gv = new V3(), gw = new V3();
 const gunSpot = F => { const T = F.T, D = DRONE[F.me ? Net.kind : F.kind] || DRONE.Pickup, [y, z] = D.gun; eul.set(-T.pitch + (T.flip || 0), T.yaw, T.roll + (T.barrel || 0)); gv.set(0, y, z).applyEuler(eul); return [T.x + gv.x, T.y + gv.y, T.z + gv.z]; };
 const aimDir = (w, p) => [Math.sin(w) * Math.cos(p), Math.sin(p), Math.cos(w) * Math.cos(p)];
 Guns.lead = function (F, O) { const g = F.V.gun, T = F.T, d = Math.hypot(O.T.x - T.x, O.T.y - T.y, O.T.z - T.z), t = g.kind === 'lob' ? .7 + d / 75 : d / g.speed; return [O.T.x + (O.T.vx - (g.kind === 'lob' ? 0 : 0)) * t, O.T.y + 1 + (O.T.vy || 0) * t, O.T.z + O.T.vz * t]; };
@@ -101,7 +118,7 @@ Guns.step = function (F, dt) {
     if (!live) F.queue.length = 0; if (F.hits && t > (F.flushAt || 0)) { F.flushAt = t + (auto ? .28 : .1); for (const id in F.hits) this.damage(F, Battle.byId(id), F.hits[id]); F.hits = null; }
   } else { const k = damp(14, dt); F.gy = wrapPi((F.gy ?? T.yaw) + wrapPi((F.aimYaw ?? T.yaw) - (F.gy ?? T.yaw)) * k); F.gp = (F.gp || 0) + ((T.gp || 0) - (F.gp || 0)) * k; F.gd = F.aimD || 60; if (F.firing && !F.dead) { F.next[0] = Math.max(F.next[0], t - .1); while (F.next[0] <= t) { F.next[0] += 1 / G.rate; this.fire(F, false); } } }
   while (F.queue.length && F.queue[0] <= t) { F.queue.shift(); this.fire(F, F.local, true); }
-  if (!R || !R.turret) return; gv.set(...aimDir(F.gy, F.gp || 0)).applyQuaternion(quat.setFromEuler(eul.set(-T.pitch + (T.flip || 0), T.yaw, T.roll + (T.barrel || 0))).invert()); R.turret.rotation.set(-Math.asin(clamp(gv.y, -1, 1)), Math.atan2(gv.x, gv.z), 0); R.gun3.position.z = -F.shot[0] * (G.kind === 'shell' ? .45 : G.kick ? .26 : .07);
+  if (!R || !R.turret) return; gv.set(...aimDir(F.gy, F.gp || 0)).applyQuaternion(quat.setFromEuler(eul.set(-T.pitch + (T.flip || 0), T.yaw, T.roll + (T.barrel || 0))).invert()); R.turret.rotation.set(-Math.asin(clamp(gv.y, -1, 1)), Math.atan2(gv.x, gv.z), 0); R.base.rotation.y = R.turret.rotation.y; R.gun3.position.z = -F.shot[0] * (G.kind === 'shell' ? .45 : G.kick ? .26 : .07);
   F.turn = lerp(F.turn || 0, F.firing ? 34 : R.saw ? 5 : 0, damp(F.firing ? 9 : 2.5, dt)); F.spin = R.saw || G.kind === 'oil' ? 0 : F.turn; if (R.saw) R.barrels.rotation.y += F.turn * dt; else R.barrels.rotation.z += F.turn * dt; if (F.heat[0] > .75 && Math.random() < dt * 30 || F.lock[0] && Math.random() < dt * 20) { const m = this.muzzle(F); Dust.puff(m[0], m[1], m[2], 0, 2.4, 0, .45, [.85, .83, .8]); }
 };
 Guns.fire = function (F, real, burst) {
@@ -174,8 +191,8 @@ updateCamera = function (dt, t) {
   cam.yaw = LOOK.yaw; cam.turn = 0; const [dx, dy, dz] = LOOK.dir(), z = C.zoom * car.view * (camera.aspect < 1.2 ? 1.2 : 1), k = cam.init ? damp(26, dt) : 1; cam.look.x += (T.x + T.vx * .03 - cam.look.x) * k; cam.look.y += (T.y + 1.2 - cam.look.y) * k; cam.look.z += (T.z + T.vz * .03 - cam.look.z) * k; cam.init = true;
   if (!title) {
     const p = LOOK.pitch, ux = -Math.sin(LOOK.yaw) * Math.sin(p), uy = Math.cos(p), uz = -Math.cos(LOOK.yaw) * Math.sin(p), nose = v.back === 0 && !Me.dead; let bx, by, bz, L;
-    if (nose) { const g = gunSpot(Me); camera.position.set(g[0] + dx * .9, g[1] + .55 + dy * .9, g[2] + dz * .9); } else { const back = v.back * z * (1 + (T.boosting ? .10 : 0)), up = v.up * z; bx = -dx * back + ux * up; by = -dy * back + uy * up; bz = -dz * back + uz * up; L = Math.hypot(bx, by, bz); const s = ray(cam.look.x, cam.look.y, cam.look.z, bx / L, by / L, bz / L, L, .9) / L; cam3.far += (s - cam3.far) * (s < cam3.far ? damp(22, dt) : damp(3.5, dt)); if (!Number.isFinite(cam3.far)) cam3.far = 1; const f = Math.min(cam3.far, s + .06); camera.position.set(cam.look.x + bx * f, cam.look.y + by * f, cam.look.z + bz * f); }
-    rig.root.visible = !Me.dead && !nose; const a = cam.shake * .5; camera.position.x += Math.sin(t * 61) * a; camera.position.y += Math.sin(t * 73) * a; camera.up.set(0, 1, 0); camera.lookAt(camera.position.x + dx, camera.position.y + dy, camera.position.z + dz); cam3.roll += ((T.tL || 0) * (nose ? .8 : .22) + (nose ? T.barrel : 0) - cam3.roll) * damp(nose ? 20 : 6, dt); camera.rotateZ(-cam3.roll);
+    if (nose) { const q = DRONE[Net.kind], z = car.hl * .9; camera.position.set(T.x + Math.sin(T.yaw) * z, T.y + 1.35, T.z + Math.cos(T.yaw) * z); } else { const back = v.back * z * (1 + (T.boosting ? .10 : 0)), up = v.up * z; bx = -dx * back + ux * up; by = -dy * back + uy * up; bz = -dz * back + uz * up; L = Math.hypot(bx, by, bz); const s = ray(cam.look.x, cam.look.y, cam.look.z, bx / L, by / L, bz / L, L, .9) / L; cam3.far += (s - cam3.far) * (s < cam3.far ? damp(22, dt) : damp(3.5, dt)); if (!Number.isFinite(cam3.far)) cam3.far = 1; const f = Math.min(cam3.far, s + .06); camera.position.set(cam.look.x + bx * f, cam.look.y + by * f, cam.look.z + bz * f); }
+    rig.root.visible = !Me.dead && !nose; const a = cam.shake * .5; camera.position.x += Math.sin(t * 61) * a; camera.position.y += Math.sin(t * 73) * a; camera.up.set(0, 1, 0); camera.lookAt(camera.position.x + dx, camera.position.y + dy, camera.position.z + dz); cam3.roll += ((T.tL || 0) * (nose ? .4 : .08) + (nose ? T.barrel : 0) - cam3.roll) * damp(nose ? 20 : 6, dt); camera.rotateZ(-cam3.roll);
     const f = v.fov + 9 * smooth(8, 45, T.speed) + (T.boosting ? 5 : 0); cam.fov += (f - cam.fov) * damp(4, dt); if (Math.abs(camera.fov - cam.fov) > .01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); } if (cam.titled) { Ring.hide(); cam.titled = false; camera.clearViewOffset(); }
   } else { const [far, wr] = Ring.size(), R = far * 1.22, a = cam.stage, x = T.x + Math.sin(a) * R, zz = T.z + Math.cos(a) * R; Ring.update(dt); camera.up.set(0, 1, 0); camera.position.set(x, T.y + R * .10 + 1, zz); camera.lookAt(T.x, T.y + 1.4 + wr * .5, T.z); if (camera.fov !== 38) { camera.fov = 38; camera.updateProjectionMatrix(); } const w = innerWidth, h = innerHeight; camera.setViewOffset(w, h, 0, h * .10, w, h); cam.titled = true; }
   camera.updateMatrixWorld(); Dust.points.material.uniforms.uScale.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)); sky.position.copy(camera.position);
