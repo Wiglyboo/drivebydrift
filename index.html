@@ -784,7 +784,7 @@ for (const b of BIOMES) { b.X = b.x * HALF; b.Z = b.z * HALF; for (const k of ['
 const TRAVEL = CONFIG.battle.travel, SITE_R = CONFIG.battle.zoneRadius, CAMPS = [{ name: 'Scrap Arena', X: 0, Z: 0, r: SITE_R, yaw: 0, kind: 'arena', site: true, sheds: 9 }];
 ['Gull Shack', 'Crow’s Rest', 'Last Fuel', 'Dry Dock', 'Windbreak', 'Rust Hollow'].forEach((name, i) => CAMPS.push({ name, X: Math.cos(i * TAU / 6) * TRAVEL, Z: Math.sin(i * TAU / 6) * TRAVEL, r: SITE_R, yaw: i * 1.3, site: true, sheds: 9 }));
 const SITES = CAMPS.slice();
-const P$ = CONFIG.arena, PIT = { X: P$.at[0], Z: P$.at[1], R: P$.radius, out: P$.radius + 27, H: 0, things: [] };   // the colosseum: a flat floor, a hill in the middle, a bank that rises to the wall
+const P$ = CONFIG.arena, PIT = { X: P$.at[0], Z: P$.at[1], R: P$.radius, out: P$.radius + 27, H: 0, things: [], loose: [] };   // the colosseum: a flat floor, a hill in the middle, a bank that rises to the wall
 { const c = { name: 'The Colosseum', X: PIT.X, Z: PIT.Z, r: PIT.out + 10, yaw: 0, kind: 'pit' }; CAMPS.push(c); PIT.camp = c; }
 const PK = PIT.R / 115;                         // the layout was drawn for a radius of 115 m
 const pitLift = (x, z) => { const d = Math.hypot(x - PIT.X, z - PIT.Z); return d > PIT.R + 6 ? 0 : P$.mound * (1 - smooth(9, 27, d)) + P$.rim * smooth(PIT.R - 17, PIT.R - 1, d) * (1 - smooth(PIT.R + 1, PIT.R + 6, d)); };
@@ -1458,7 +1458,7 @@ const OBST = [];                               // what stands in the battlegroun
 CAMPS.forEach((c, ci) => {
   const R = rng(5000 + ci), taken = c.site ? OBST : [], sheds = ['shed', 'shed', 'shedB', 'shedB', 'barn', 'ruin'];
   const free = (x, z, r) => roadNear(x, z).dist > ROAD + r * .8 && inland(x, z) > 10 && !RAMPS.some(q => Math.hypot(q.x - x, q.z - z) < q.R + r + 3) && !taken.some(t => Math.hypot(t[0] - x, t[1] - z) < t[2] + r);
-  const put = (big, type, lx, lz, yaw, r, o = {}, s = 1) => { const [x, z] = fromCamp(c, lx, lz); if (r && !free(x, z, r)) return false; if (r) taken.push([x, z, r]); laid(x, z)[big ? 'big' : 'small'].push([type, x, z, s, yaw + c.yaw, o]); return true; };
+  const put = (big, type, lx, lz, yaw, r, o = {}, s = 1) => { const [x, z] = fromCamp(c, lx, lz); if (r && !free(x, z, r)) return false; if (r) taken.push([x, z, r]); if (c.kind === 'pit' && !big) PIT.loose.push([x, z, PROPS[type].r * s]); laid(x, z)[big ? 'big' : 'small'].push([type, x, z, s, yaw + c.yaw, o]); return true; };
   const junk = (n, r0, r1) => { for (let i = 0; i < n; i++) { const a = R() * TAU, r = lerp(r0, r1, R()), x = Math.sin(a) * r, z = Math.cos(a) * r, q = R(), yaw = R() * TAU; if (q < .2) { const k = 1 + Math.floor(R() * 3); for (let j = 0; j < k; j++) put(0, 'barrel', x + (j % 2) * .95, z + Math.floor(j / 2) * .95 + j * .2, yaw, .4, { tint: pick(TINTS.barrel, R()) }); } else if (q < .34) put(0, 'tyres', x, z, yaw, .7); else if (q < .46) put(0, 'crate', x, z, yaw, .8); else if (q < .58) put(0, 'scrap', x, z, yaw, 1.4, {}, .7 + R() * .6); else if (q < .7) put(0, 'sheet', x, z, yaw, .7); else if (q < .9) put(0, 'bush', x, z, yaw, .7, {}, .7 + R() * .8); else put(0, 'spikes', x, z, yaw, 1.3); } };
   const fence = (pts, gap) => { let prev = null; pts.forEach(([lx, lz]) => { const [x, z] = fromCamp(c, lx, lz); if (R() < gap || !free(x, z, .4)) { prev = null; return; } const p = { x, z, yaw: R() * TAU, to: null }; laid(x, z).fence.push(p); if (prev) prev.to = p; prev = p; }); };
   // A battleground: yards of sheds, wrecks to hide behind, stacks and barrels, spread out so there is always a lane between them
@@ -3940,7 +3940,7 @@ const Grass = {
   at(x, z) { return this.list.find(p => Math.abs(x - p.x) < 20 && Math.abs(z - p.z) < 20 && this.inside(p, x, z, -.8)); },
   hides(F, from) { const t = now(), N = P$.grass; if (!Pit.on || F.dead || t - (F.firedAt?.[0] ?? -9) < N.shown || t - (F.lostAt ?? -9) < N.shown || Math.hypot(F.T.x - from.x, F.T.z - from.z) < N.near) return false; return !!this.at(F.T.x, F.T.z); },
   init() {
-    const Q = rng(6161), N = P$.grass, free = (x, z, r) => { const d = Math.hypot(x - PIT.X, z - PIT.Z); return d + r < PIT.R - 17 && !Array.from({ length: P$.cars }, (_, i) => Pit.slot(i)).some(q => Math.hypot(q[0] - x, q[1] - z) < r + 9) && !RAMPS.some(q => Math.hypot(q.x - x, q.z - z) < q.R + r + 2) && !PIT.things.some(o => Math.hypot(o[0] - x, o[1] - z) < o[2] + r + 2) && !SPOTS.some(q => q.pit && Math.hypot(q.x - x, q.z - z) < r + 3.5) && !this.list.some(p => Math.hypot(p.x - x, p.z - z) < r + p.rz + N.gap); };
+    const Q = rng(6161), N = P$.grass, free = (x, z, r) => { const d = Math.hypot(x - PIT.X, z - PIT.Z); return d + r < PIT.R - 17 && !Array.from({ length: P$.cars }, (_, i) => Pit.mark(i)).some(q => Math.hypot(q[0] - x, q[1] - z) < r + 9) && !RAMPS.some(q => Math.hypot(q.x - x, q.z - z) < q.R + r + 2) && !PIT.things.some(o => Math.hypot(o[0] - x, o[1] - z) < o[2] + r + 2) && !SPOTS.some(q => q.pit && Math.hypot(q.x - x, q.z - z) < r + 3.5) && !this.list.some(p => Math.hypot(p.x - x, p.z - z) < r + p.rz + N.gap); };
     // two rings, spread evenly, so that no doorway has more cover near it than another
     for (const [n, r0, r1] of N.rings) for (let i = 0; i < n; i++) for (let k = 0; k < 160; k++) { const rz = lerp(N.size[0], N.size[1], Q()), a = (i + .5 + (Q() - .5) * (.3 + k / 200)) / n * TAU, r = lerp(r0, r1, Q()), x = PIT.X + Math.sin(a) * r, z = PIT.Z + Math.cos(a) * r; if (!free(x, z, rz)) continue; this.list.push({ x, z, a: Q() * TAU, rz, rx: rz * (.62 + Q() * .25) }); break; }
     /* The picture of the grass: four bunches with thin stalks, arching leaves and feathery seed heads, drawn once at the start.
@@ -4008,10 +4008,19 @@ const Grass = {
 };
 const Pit = {                                  // Arena: the colosseum, its rules and its walls
   get on() { return M.g === 'pit' && M.ph !== 'lobby'; },
-  slot(i) { const a = (i + .5) / P$.cars * TAU, r = PIT.R - 22; return [PIT.X + Math.sin(a) * r, PIT.Z + Math.cos(a) * r, a + Math.PI]; },
+  mark(i, o = 0, r = PIT.R - 22) { const a = (i + .5) / P$.cars * TAU + o; return [PIT.X + Math.sin(a) * r, PIT.Z + Math.cos(a) * r, a + Math.PI]; },
+  clear(x, z, w, V, gap, ahead = 0) {          // does this vehicle fit here, with some air round it and a free way in front? Things that are broken just now count as well, because they come back
+    const s = Math.sin(w), c = Math.cos(w), fits = (o, e) => { const dx = o[0] - x, dz = o[1] - z, f = dx * s + dz * c - V.hm, l = Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - V.hw), Math.max(0, f > 0 ? f - V.hl - ahead : -f - V.hl)); return l > o[2] + e; };
+    return PIT.things.every(o => fits(o, gap)) && PIT.loose.every(o => fits(o, gap)) && RAMPS.every(q => Math.hypot(q.x - x, q.z - z) > q.R + V.hl + .5);
+  },
+  slots: [],
+  slot(i) {                                    // the start: eight places along the wall, each moved to the nearest spot where even the longest truck stands free
+    if (this.slots[i]) return this.slots[i]; for (let k = 0; k < 90; k++) { const o = Math.ceil(k / 6) * .024 * (k % 2 ? 1 : -1), p = this.mark(i, o, PIT.R - 22 + [0, 5, -5][(k >> 1) % 3]); if (this.clear(...p, VEH.Rig, 2, 20) && !Grass.list.some(q => Math.hypot(q.x - p[0], q.z - p[1]) < q.rz + 6)) return this.slots[i] = p; } return this.slots[i] = this.mark(i);
+  },
+  far(F) { const L = Battle.fighters().filter(o => o !== F && !o.dead && o.live !== false), k = p => Math.min(150, ...L.map(o => Math.hypot(o.T.x - p[0], o.T.z - p[1]))); return Array.from({ length: P$.cars }, (_, i) => this.slot(i)).map(p => [k(p) + Math.random() * 6, p]).sort((a, b) => b[0] - a[0])[0][1]; },   // the start place with the most room
   back(F) {                                    // after a wreck: the same place, or the nearest free sand next to it. Nose toward the middle
-    if (!F.fell) return this.slot(Math.floor(Math.random() * P$.cars)); const [ox, oz] = F.fell, L = Battle.fighters().filter(o => o !== F && !o.dead); let x = ox, z = oz;
-    for (let i = 0; i < 70; i++) { const a = i * 2.4, r = i ? 3 + i * .9 : 0; x = ox + Math.sin(a) * r; z = oz + Math.cos(a) * r; if (Math.hypot(x - PIT.X, z - PIT.Z) > PIT.R - 7 || L.some(o => Math.hypot(o.T.x - x, o.T.z - z) < 8) || RAMPS.some(q => Math.hypot(q.x - x, q.z - z) < q.R + 1) || PIT.things.some(o => Math.hypot(o[0] - x, o[1] - z) < o[2] + 3)) continue; return [x, z, Math.atan2(PIT.X - x, PIT.Z - z)]; } return this.slot(Math.floor(Math.random() * P$.cars));
+    if (!F.fell) return this.far(F); const V = F.V || VEH.Rig, [ox, oz] = F.fell, L = Battle.fighters().filter(o => o !== F && !o.dead);
+    for (let i = 0; i < 160; i++) { const a = i * 2.4, r = i ? 2 + Math.sqrt(i) * 3.6 : 0, x = ox + Math.sin(a) * r, z = oz + Math.cos(a) * r, w = Math.atan2(PIT.X - x, PIT.Z - z); if (Math.hypot(x - PIT.X, z - PIT.Z) > PIT.R - 4 - V.hl || L.some(o => Math.hypot(o.T.x - x, o.T.z - z) < V.hl + (o.V?.hl || 4) + 2) || !this.clear(x, z, w, V, 1, 3)) continue; return [x, z, w]; } return this.far(F);
   },
   begin() { Object.assign(M, { f: null, d: [PIT.X, PIT.Z, 0], k: {}, q: {}, x: {}, v: {}, h: '', i: 0, s: {}, r: {}, w: '', a: Battle.shuffled() }); M.n++; Battle.phase('start', B$.startSeconds); },
   run(dt) {                                    // host only
