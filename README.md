@@ -16,7 +16,7 @@ The Arena has eight round ramps that can be driven from every side and fourteen 
 
 Settings, Look: Realistic, or Pixel (a small picture with few colours, which is also the lightest to draw).
 
-Standard keys: W A S D drive, Space brakes, Shift is nitro, which refills by itself, the mouse aims, left click fires the vehicle's gun, right click uses the shield you picked up, Q and E roll to the side (the War Rig, the Bus and the Brute shove with the shoulder instead). When a match ends you have 15 seconds to press Restart (or Enter), otherwise you go back to the main menu. Holding Tab shows the leaderboard, P pauses, M turns the sound off. Everything can be changed under Settings. The camera view (3rd person, drone or top down) is under Settings too. Made for laptops and desktops.
+Standard keys: W A S D drive, Space brakes, Shift is nitro, which refills by itself, the mouse aims, left click fires the vehicle's gun, right click uses the shield you picked up, Q and E roll to the side (the War Rig, the Bus and the Brute shove with the shoulder instead). When a match ends you have 15 seconds to press Restart (or Enter), otherwise you go back to the main menu. Holding Tab shows the leaderboard, P pauses, M turns the sound off. Everything can be changed under Settings. The camera sits behind the car; V or Settings changes how far back (close, normal, far, very far). Made for laptops and desktops.
 
 Three ways to play:
 

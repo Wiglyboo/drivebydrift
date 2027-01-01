@@ -313,7 +313,7 @@
   <div class="opt"><span>Frame rate</span><div id="oFps"></div><small>60 is smooth and runs much cooler than Unlimited on fast screens. 30 is the coolest.</small></div>
   <div class="opt"><label for="oVol">Volume</label><div><input id="oVol" type="range" min="0" max="100" step="5"></div></div>
   <div class="opt"><span>Sound</span><div id="oMute"></div></div>
-  <div class="opt"><span>Camera view</span><div id="oView"></div><small>3rd person sits behind the car. Drone and Top down show more of the arena.</small></div>
+  <div class="opt"><span>Camera distance</span><div id="oView"></div><small>How far the camera sits behind the car. The camera key steps through them while you drive.</small></div>
   <div class="opt"><span>Mouse camera</span><div id="oCam"></div><small>The view follows the pointer while you drive.</small></div>
   <div class="opt" data-mode="lap"><span>Steering help</span><div id="oHelp"></div><small>Follows the bends a little and keeps you off the edge in a Death race.</small></div>
   <div class="opt"><span>Full screen</span><div id="oFull"></div><small>In full screen, Cmd or Ctrl with W reaches the game. In a window it closes the tab.</small></div>
@@ -500,10 +500,12 @@ const CONFIG = {
   },
   camera: {
     zoom: 1.0,              // LOWER = CLOSER (0.7 is close, 1.4 is far)
-    views: [                // chosen in Settings (metres)
-      { name: '3rd person',    back: 17, height: 7.6, lookAhead: 13, fov: 62, turn: 20, shift: 0, lag: 5.5, lead: .22, rise: .3 },   // turn, shift: how much the pointer moves it; lag: higher = follows quicker; lead: looks into the bend; rise: how much it climbs over buildings
-      { name: 'Drone',    back: 17, height: 25, lookAhead: 5 },
-      { name: 'Top down', back: 6,  height: 44, lookAhead: 5 },
+    views: [                // one camera, behind the car. V or Settings picks how far back it sits (metres)
+      // turn, shift: how much the pointer moves it; lag: higher = follows quicker; lead: looks into the bend; rise: how much it climbs over buildings
+      { name: 'Close', back: 13, height: 5.9, lookAhead: 13, fov: 62, turn: 20, shift: 0, lag: 5.5, lead: .22, rise: .3 },
+      { name: 'Normal', back: 17, height: 7.6, lookAhead: 13, fov: 62, turn: 20, shift: 0, lag: 5.5, lead: .22, rise: .3 },
+      { name: 'Far', back: 23, height: 10.6, lookAhead: 13, fov: 62, turn: 20, shift: 0, lag: 5.5, lead: .22, rise: .3 },
+      { name: 'Very far', back: 30, height: 14.2, lookAhead: 13, fov: 62, turn: 20, shift: 0, lag: 5.5, lead: .22, rise: .3 },
     ],
     mouseTurn: 35,          // degrees the camera turns when the pointer is at the left or right edge (0 = never)
     mouseShift: 6,          // metres it slides toward the pointer
@@ -2695,9 +2697,10 @@ const Sound = {
    A drone on a lazy tether. Its heading eases toward the direction of travel, its anchor
    trails the truck, and it aims at a point ahead of where the truck is going.              */
 const cam = { stage: CONFIG.world.titleTurn, yaw: 0, pos: new V3(), look: new V3(), view: 0, back: 20, height: 10, ahead: 8, lift: 0, spin: 2.4, turn: 0, px: 0, py: 0, fov: CONFIG.camera.fov, shake: 0, init: false };
-function viewOf() { return clamp(load(Pit.on ? 'cameraArena' : 'camera', Pit.on ? 1 : 0) | 0, 0, CONFIG.camera.views.length - 1); }
+function viewOf() { return clamp(load('cameraFar', 1) | 0, 0, CONFIG.camera.views.length - 1); }
+function setView(v) { cam.view = v % CONFIG.camera.views.length; store('cameraFar', cam.view); }
 function updateCamera(dt, t) {
-  const C = CONFIG.camera, T = truck, title = game.mode === 'title', was_ = Pit.on && P$.old; if (cam.pit !== Pit.on) { cam.pit = Pit.on; cam.view = viewOf(); }   // the arena starts in the drone view and remembers its own choice
+  const C = CONFIG.camera, T = truck, title = game.mode === 'title', was_ = Pit.on && P$.old;
   const v = title ? { back: 15, height: 8.5, lookAhead: 7 } : C.views[cam.view], ease = damp(title ? 9 : 2.4, dt);
   cam.back += (v.back - cam.back) * ease; cam.height += (v.height - cam.height) * ease; cam.ahead += (v.lookAhead - cam.ahead) * ease;
   let want = T.yaw + (v.lead ? T.yawRate * v.lead : 0); if (T.vF > 4) want += clamp(T.slip, -1, 1) * 0.75;                        // look where it is going, not where it points
@@ -2748,7 +2751,7 @@ const input = { throttle: 0, brake: 0, steer: 0, hand: false, boost: false };
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent), ACTIONS = [
   ['gas', 'Gas', 'KeyW', 'ArrowUp'], ['back', 'Slow down, reverse', 'KeyS', 'ArrowDown'], ['left', 'Steer left', 'KeyA', 'ArrowLeft'], ['right', 'Steer right', 'KeyD', 'ArrowRight'],
   ['brake', 'Brake and slide', 'Space', ''], ['nitro', 'Nitro', 'ShiftLeft', ''], ['rollL', 'Roll or shove left', 'KeyQ', ''], ['rollR', 'Roll or shove right', 'KeyE', ''], ['gun', 'Gun', 'Mouse0', ''], ['shield', 'Use the shield', 'Mouse2', ''],
-  ['reset', 'Put the car upright', 'KeyR', ''], ['map', 'Leaderboard, hold', 'Tab', ''], ['pause', 'Pause', 'KeyP', ''], ['mute', 'Sound on or off', 'KeyM', '']];
+  ['reset', 'Put the car upright', 'KeyR', ''], ['map', 'Leaderboard, hold', 'Tab', ''], ['pause', 'Pause', 'KeyP', ''], ['mute', 'Sound on or off', 'KeyM', ''], ['view', 'Camera distance', 'KeyV', '']];
 const BINDS = {}, standard = () => ACTIONS.forEach(([a, , x, y]) => { BINDS[a] = [x, y]; }); standard();
 { const s = load('keys2', null); if (s && typeof s === 'object') for (const a in BINDS) if (Array.isArray(s[a])) BINDS[a] = [0, 1].map(i => typeof s[a][i] === 'string' && /^\w{0,20}$/.test(s[a][i]) ? s[a][i] : ''); }
 const act = a => { const b = BINDS[a]; return !!b[0] && keys.has(b[0]) || !!b[1] && keys.has(b[1]); }, bound = (c, a) => a ? BINDS[a].includes(c) : Object.values(BINDS).some(b => b.includes(c));
@@ -2767,6 +2770,7 @@ function readInput() {
 }
 function press(c) {                            // things that happen once per press
   if (bound(c, 'mute')) Sound.mute(!Sound.muted);
+  if (bound(c, 'view')) setView(cam.view + 1);
   if (bound(c, 'pause')) { if (BigMap.open) BigMap.show(false); else pause(); return; }
   if (Me.dead) { if (bound(c, 'left')) Battle.follow(-1); if (bound(c, 'right')) Battle.follow(1); }
   if (!Me.dead) { if (bound(c, 'rollL')) Move.press(1); if (bound(c, 'rollR')) Move.press(-1); if (bound(c, 'shield')) Battle.use(Me, 1); }
@@ -2931,7 +2935,7 @@ const Menu = {                                 // settings and help open over th
   pick(id, list, now, set) { const e = $(id); while (e.children.length < list.length) e.append(document.createElement('button')); list.forEach(([label, v], i) => { const b = e.children[i]; b.textContent = label; b.setAttribute('aria-pressed', v === now); b.onclick = () => { set(v); this.draw(); b.blur(); }; }); },
   draw() {
     if (!this.ready) return; this.pick('oLook', [['Realistic', 'real'], ['Pixel', 'pixel']], Look.style, v => Look.set(v)); this.pick('oQual', [['Low', 'Low'], ['Medium', 'Medium'], ['High', 'High']], quality, setQuality); this.pick('oFps', [['30', 30], ['60', 60], ['Unlimited', 0]], fps, v => { fps = v; store('fps', v); perf.n = perf.sum = 0; });
-    this.pick('oMute', [['On', false], ['Off', true]], !!Sound.muted, v => Sound.mute(v)); this.pick('oHelp', [['On', 1], ['Off', 0]], CONFIG.steering.help ? 1 : 0, v => { CONFIG.steering.help = v; store('help', v); }); this.pick('oFull', [['On', 1], ['Off', 0]], Full.on ? 1 : 0, v => Full.set(v)); this.pick('oView', CONFIG.camera.views.map((v, i) => [v.name, i]), clamp(load('cameraArena', 1) | 0, 0, CONFIG.camera.views.length - 1), v => { store('cameraArena', v); store('camera', v); cam.view = v; }); this.pick('oCam', [['On', 1], ['Off', 0]], cam.mouse ? 1 : 0, v => { cam.mouse = v; store('mousecam', v); }); $('oVol').value = Math.round(CONFIG.volume * 100);
+    this.pick('oMute', [['On', false], ['Off', true]], !!Sound.muted, v => Sound.mute(v)); this.pick('oHelp', [['On', 1], ['Off', 0]], CONFIG.steering.help ? 1 : 0, v => { CONFIG.steering.help = v; store('help', v); }); this.pick('oFull', [['On', 1], ['Off', 0]], Full.on ? 1 : 0, v => Full.set(v)); this.pick('oView', CONFIG.camera.views.map((v, i) => [v.name, i]), cam.view, setView); this.pick('oCam', [['On', 1], ['Off', 0]], cam.mouse ? 1 : 0, v => { cam.mouse = v; store('mousecam', v); }); $('oVol').value = Math.round(CONFIG.volume * 100);
   },
   step(d) { const i = VEH_NAMES.indexOf(Net.kind); Net.setKind(VEH_NAMES[(i + d + VEH_NAMES.length) % VEH_NAMES.length]); for (const b of document.querySelectorAll('.garage [aria-checked=true]')) if (b.offsetParent) b.scrollIntoView({ block: 'nearest', inline: 'center' }); this.tick(1); },
   tick(n) { Sound.blip(n ? 'square' : 'triangle', n ? 190 : 420, n ? 80 : 400, n ? .07 : .03, n ? .09 : .035); },
@@ -2962,7 +2966,7 @@ const Controls = {                             // change the keys
   save(s) { store('keys2', BINDS); keys.clear(); this.note(s); this.draw(); },
   draw() {
     for (const [a] of ACTIONS) for (let i = 0; i < 2; i++) { const b = document.querySelector(`[data-key=${a}${i}]`); if (b) { b.textContent = keyName(BINDS[a][i]) || '\u2013'; b.classList.toggle('none', !BINDS[a][i]); } }
-    const k = (...A) => A.map(a => BINDS[a].find(Boolean)).filter(Boolean).map(c => `<kbd>${keyName(c).replace(/[&<]/g, '')}</kbd>`).join('') || '<kbd>none</kbd>'; $('helpKeys').innerHTML = [[k('gas', 'left', 'back', 'right'), 'Drive'], [k('gun'), 'Gun. Every vehicle has its own, the mouse aims'], [k('shield'), 'Shield, when you carry one'], [k('nitro'), 'Nitro, hold. It fills by itself'], [k('rollL', 'rollR'), 'Roll to the side. War Rig, Bus and Brute shove instead. Both shake off canisters'], [k('brake'), 'Brake. With the wheel turned: slide. In the air: flip or roll'], [k('reset'), 'Put the car upright'], [k('map'), 'Leaderboard, hold it'], [k('pause', 'mute'), 'Pause, sound on or off']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+    const k = (...A) => A.map(a => BINDS[a].find(Boolean)).filter(Boolean).map(c => `<kbd>${keyName(c).replace(/[&<]/g, '')}</kbd>`).join('') || '<kbd>none</kbd>'; $('helpKeys').innerHTML = [[k('gas', 'left', 'back', 'right'), 'Drive'], [k('gun'), 'Gun. Every vehicle has its own, the mouse aims'], [k('shield'), 'Shield, when you carry one'], [k('nitro'), 'Nitro, hold. It fills by itself'], [k('rollL', 'rollR'), 'Roll to the side. War Rig, Bus and Brute shove instead. Both shake off canisters'], [k('brake'), 'Brake. With the wheel turned: slide. In the air: flip or roll'], [k('reset'), 'Put the car upright'], [k('map'), 'Leaderboard, hold it'], [k('view'), 'Camera distance, press to change it'], [k('pause', 'mute'), 'Pause, sound on or off']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
     const n = c => keyName(BINDS[c].find(Boolean)); setText($('nitro').lastChild, n('nitro') ? `Nitro (${n('nitro')})` : 'Nitro'); const G = $('guns').children; G[0].title = `Gun, ${n('gun')}`;
   },
 };
@@ -3705,8 +3709,9 @@ const Pit = {                                  // Arena: the colosseum, its rule
     if (turn) { const a = Math.max(near, 6); return [T.x + ux * a + uz * turn, T.z + uz * a - ux * turn]; } return g;
   },
   chart(c, X, Y, k) { Grass.chart(c, X, Y, k); c.beginPath(); c.arc(X(PIT.X), Y(PIT.Z), PIT.R * k, 0, TAU); c.lineWidth = 9; c.strokeStyle = '#8e3a22'; c.stroke(); c.fillStyle = 'rgba(243,220,174,.45)'; c.fill(); for (const o of PIT.things) { c.beginPath(); c.arc(X(o[0]), Y(o[1]), o[2] * k * 1.3, 0, TAU); c.fillStyle = '#6b4a38'; c.fill(); } },
-  view(p) {                                    // the camera stays inside the wall and climbs instead
-    const dx = p.x - PIT.X, dz = p.z - PIT.Z, d = Math.hypot(dx, dz), lim = PIT.R - 1.4; if (d < lim || Math.hypot(truck.x - PIT.X, truck.z - PIT.Z) > PIT.R + 1) return 0; const k = lim / d; p.x = PIT.X + dx * k; p.z = PIT.Z + dz * k; p.y += Math.min(9, (d - lim) * .8); return clamp((d - lim) / 9, 0, 1);
+  view(p) {                                    // the camera stays inside the wall: it comes closer to the car and stays behind it. Gives back how much it has to look down at the car
+    const dx = p.x - PIT.X, dz = p.z - PIT.Z, d = Math.hypot(dx, dz), lim = PIT.R - 1.4; if (d < lim || Math.hypot(truck.x - PIT.X, truck.z - PIT.Z) > PIT.R + 1) return 0; const full = Math.hypot(p.x - truck.x, p.z - truck.z), k = lim / d; p.x = PIT.X + dx * k; p.z = PIT.Z + dz * k;
+    const back = Math.hypot(p.x - truck.x, p.z - truck.z), H = p.y - truck.y; if (H > 6.8) p.y = truck.y + lerp(6.8, H, clamp(back / full, 0, 1)); return clamp((12 - back) / 10, 0, 1) * smooth(0, 4, d - lim);
   },
   cheer: 0, near: [], crowd: [], parts: null, fires: [], lights: [],
   init() { Grass.init();                       // the building, in twelve pieces so that only what you look at is drawn. Timber stands on posts, scrap plates below, red cloth above
@@ -4228,7 +4233,7 @@ const Guns = {
     if (Lock.O) { this.lockOn = Lock.O; this.point(Me, Lock.O.T.x, Lock.O.T.z); return; }
     const T = truck, touch = document.body.classList.contains('touch') && !this.seen, foes = Battle.fighters().filter(O => O !== Me && !O.dead && !O.paused && !on(O, 'invis') && !on(O, 'safe') && !Grass.hides(O, T)); let O = null, bd = 1e9;
     if (touch || !this.seen) { for (const F of foes) { const d = Math.hypot(F.T.x - T.x, F.T.z - T.z); if (touch && d < 85 && d < bd) { bd = d; O = F; } } this.lockOn = O; const [x, z] = O ? [O.T.x, O.T.z] : [T.x + Math.sin(T.yaw) * 60, T.z + Math.cos(T.yaw) * 60]; this.point(Me, x, z); return; }
-    const w = innerWidth, h = innerHeight, [mx, my] = this.mouse, V = this.V; for (const F of foes) { V.set(F.T.x, F.T.y + 1, F.T.z).project(camera); if (V.z > 1) continue; const d = Math.hypot((V.x + 1) / 2 * w - mx, (1 - V.y) / 2 * h - my); if (d < (cam.view ? 46 : 80) && d < bd && my >= this.roof(F)) { bd = d; O = F; } } this.lockOn = O; if (O) { this.point(Me, O.T.x, O.T.z); return; }
+    const w = innerWidth, h = innerHeight, [mx, my] = this.mouse, V = this.V; for (const F of foes) { V.set(F.T.x, F.T.y + 1, F.T.z).project(camera); if (V.z > 1) continue; const d = Math.hypot((V.x + 1) / 2 * w - mx, (1 - V.y) / 2 * h - my); if (d < clamp(80 * 17 / cam.back, 46, 90) && d < bd && my >= this.roof(F)) { bd = d; O = F; } } this.lockOn = O; if (O) { this.point(Me, O.T.x, O.T.z); return; }
     V.set(mx / w * 2 - 1, 1 - my / h * 2, .5).unproject(camera).sub(camera.position).normalize(); const c = camera.position; let s = 200; if (V.y < -.015) { let y = T.y; for (let i = 0; i < 7; i++) { s = clamp((y - c.y) / V.y, 1, 320); y = groundAt(c.x + V.x * s, c.z + V.z * s); } } this.point(Me, c.x + V.x * s, c.z + V.z * s);
   },
   roof(F) {                                    // the highest point of a car on the screen, in pixels. Its name sits above this line, the aim help works below it
