@@ -31,6 +31,7 @@
   #grade { position: fixed; inset: 0; pointer-events: none;
     background: radial-gradient(ellipse at 50% 45%, rgba(255,190,110,0) 55%, rgba(110,45,30,.16) 100%), linear-gradient(to bottom, rgba(255,205,140,.10), rgba(255,150,80,.05)); }
   #bleed { position: fixed; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 1; } #bleed i { position: absolute; left: -25vh; top: -10vh; width: 50vh; height: 20vh; visibility: hidden; background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(170,10,6,.92), rgba(178,16,8,.62) 34%, rgba(190,24,12,.22) 66%, rgba(190,24,12,0)); will-change: transform, opacity; }
+  #bleed i.light { background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255,62,48,.95), rgba(255,70,54,.6) 36%, rgba(255,84,66,.2) 68%, rgba(255,84,66,0)); }
   #bleed i.near { left: -38vh; top: -15vh; width: 76vh; height: 30vh; background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(92,0,4,1), rgba(104,0,5,.86) 36%, rgba(120,2,6,.4) 68%, rgba(120,2,6,0)); }
   #lockRing { position: fixed; left: -56px; top: -56px; width: 112px; height: 112px; z-index: 5; pointer-events: none; fill: none; stroke: #ffd27a; stroke-width: 4; filter: drop-shadow(0 0 1.5px rgba(28,21,18,.9)); } #lockRing circle { stroke-width: 1.5; stroke-dasharray: 6 7; } #lockRing.full { stroke: #ff3b2a; } #lockRing.full circle { stroke-dasharray: none; stroke-width: 3; } #lockRing[hidden] { display: none; }
   #sand, #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; }
@@ -3947,7 +3948,7 @@ const Battle = {
     F.hp -= dmg - took; if (by) { F.lastBy = by; F.lastAt = now(); } else if (now() - (F.lastAt ?? -99) > 12) F.lastBy = ''; const e = [F.id, by || '', k, Math.round(dmg), took > dmg / 2 ? 1 : 0]; Net.cast('h', e); this.onHit(...e); if (F.hp <= 0) this.wreck(F, by || F.lastBy || '');
   },
   onHit(v, by, k, dmg, shield) {
-    const V = this.byId(v), A = this.byId(by); if (!V) return; if (A && by !== v && dmg > 0 && this.isHost() && M.ph !== 'end' && M.ph !== 'start' && M.ph !== 'lobby') M.v[by] = this.damage(by) + dmg; if (by === Me.id && v !== Me.id && dmg && game.mode === 'play') Mark.hit(V, dmg, false, shield); if (v === Me.id) { if (A && A !== V && dmg > 0) Bleed.hit(A, dmg); Hud.hit = k === 'gun' ? Math.max(Hud.hit, .45) : 1; if (k === 'gun') cam.shake = Math.max(cam.shake, .1); else if (k !== 'ram') cam.shake = Math.max(cam.shake, .4); }
+    const V = this.byId(v), A = this.byId(by); if (!V) return; if (A && by !== v && dmg > 0 && this.isHost() && M.ph !== 'end' && M.ph !== 'start' && M.ph !== 'lobby') M.v[by] = this.damage(by) + dmg; if (by === Me.id && v !== Me.id && dmg && game.mode === 'play') Mark.hit(V, dmg, false, shield); if (v === Me.id) { if (A && A !== V && dmg > 0) Bleed.hit(A, dmg, k === 'gun'); Hud.hit = k === 'gun' ? Math.max(Hud.hit, .45) : 1; if (k === 'gun') cam.shake = Math.max(cam.shake, .1); else if (k !== 'ram') cam.shake = Math.max(cam.shake, .4); }
     if (by === Me.id && v !== Me.id && game.mode === 'play' && k !== 'ram' && k !== 'gun') Stunts.add(k === 'dodge' ? '' : `Hit ${V.name}`, 20 + dmg * 2, .5); if (by === Me.id && v !== Me.id && k === 'ram' && dmg && game.mode === 'play') Stunts.add(`Rammed ${V.name}, ${dmg} damage`, 10 + dmg * 2, .3); if (A && A.local && k !== 'dodge') nitro(A, k === 'gun' || k === 'rocket' ? dmg * .003 : k === 'ram' ? .12 : .2);
   },
   dodged(F) { nitro(F, .35); if (F.me) { Stunts.add('Dodged', 80, 1); tip('Dodged'); {} } },
@@ -4579,10 +4580,11 @@ const Lock = {
 const Bleed = {
   L: [], V: new V3(),
   init() { if (!this.L.length) this.L = [...$('bleed').querySelectorAll('i:not(.near)')].map(e => ({ e, to: 0, v: 0, on: false })); },
-  hit(A, d) { this.init(); const t = now(); let q = this.L.find(q => q.A === A) || this.L.find(q => t > q.to); if (!q) q = this.L.reduce((a, b) => a.to < b.to ? a : b); q.v = clamp(Math.max(t < q.to && q.A === A ? q.v * clamp((q.to - t) / .9, 0, 1) : 0, .38) + d * .014, 0, 1); q.A = A; q.x = A.T.x; q.z = A.T.z; q.to = t + 1.25; },
+  hit(A, d, light) { this.init();               // light: bullets, a smaller and lighter red than blasts and rams
+    const t = now(); let q = this.L.find(q => q.A === A) || this.L.find(q => t > q.to); if (!q) q = this.L.reduce((a, b) => a.to < b.to ? a : b); q.v = clamp(Math.max(t < q.to && q.A === A ? q.v * clamp((q.to - t) / .9, 0, 1) : 0, light ? .62 : .38) + d * .014, 0, 1); light = !!light && !(t < q.to && q.A === A && q.light === false); if (q.light !== light) { q.light = light; q.e.classList.toggle('light', light); } q.A = A; q.x = A.T.x; q.z = A.T.z; q.to = t + (light ? .95 : 1.25); },
   draw() {
     this.init(); const t = now(), V = this.V; for (const q of this.L) { const k = Me.dead || game.mode !== 'play' ? 0 : clamp((q.to - t) / .9, 0, 1) * (q.v || 0), show = k > .01; if (q.on !== show) { q.on = show; q.e.style.visibility = show ? 'visible' : 'hidden'; } if (!show) continue; if (q.A && !q.A.dead) { q.x = q.A.T.x; q.z = q.A.T.z; }
-      this.place(q.e, q.x, q.z, k); }
+      this.place(q.e, q.x, q.z, k, q.light ? .68 : 1); }
     this.rocket();
   },
   place(e, px, pz, k, big = 1) { const V = this.V; camera.getWorldDirection(V); const x = px - truck.x, z = pz - truck.z, l = Math.hypot(V.x, V.z) || 1, f = (x * V.x + z * V.z) / l, r = (-x * V.z + z * V.x) / l, a = Math.atan2(r, f), s = Math.sin(a), c = Math.cos(a), m = Math.max(Math.abs(s), Math.abs(c)); e.style.opacity = k.toFixed(2); e.style.transform = `translate(${(50 * s / m).toFixed(1)}vw, ${(-50 * c / m).toFixed(1)}vh) rotate(${(a * 57.2958).toFixed(1)}deg) scale(${big.toFixed(2)})`; },
