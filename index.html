@@ -1837,6 +1837,7 @@ const KIT = {
   Camper: { w: 0.955,  y: .96,  z: -.1,  d: 1.3, r: [2.25, -.04, .74], h: null, e: [-2.18, 1.1], n: [2.2, .62], g: null, clean: true },
   Bus: { w: 1.15, y: 1.36, z: .8,   d: 1.7, r: [3.035, -.55, 1.0], h: null, e: [-4.02, 1.4], n: [4.1, .8], g: null, clean: true },
 };
+const FLAG_UP = 1.35;                          // how far the aerial stands above the roof
 const LOOSE = [.3, .48, .66, .82];             // damage (0 to 1) at which the loose parts fall off, one group after the other
 const PLATES = [RUSTED, '#8b8176', '#b06a3c', '#6f7f78', '#a3452c'];
 function wasteland(b, kind, W) {
@@ -1853,8 +1854,8 @@ function wasteland(b, kind, W) {
   const [ez, ey] = K.e; if (!K.clean) {   // back: fuel cans and a rolled tarp, tied on
   b.loose = LOOSE[1]; b.box(.34, .44, .2, '#a3281c', { p: [.5, ey + .16, ez - .1], r: [0, 0, .05] }).box(.12, .06, .08, DARK, { p: [.5, ey + .41, ez - .1] }).box(.22, .22, .02, light, { p: [.5, ey + .15, ez - .21], r: [0, 0, .78], ink: false }); b.loose = LOOSE[2]; b.box(.34, .44, .2, '#6f7748', { p: [.12, ey + .15, ez - .1], r: [0, 0, -.04] }).box(.12, .06, .08, DARK, { p: [.12, ey + .4, ez - .1] }); b.loose = 0; b.cyl(.13, .13, .72, 8, '#a08a62', { p: [-.48, ey + .1, ez - .06], r: [0, 0, Math.PI / 2] }).box(.05, .3, .3, DARK, { p: [-.3, ey + .1, ez - .06], ink: false }).box(.05, .3, .3, DARK, { p: [-.66, ey + .1, ez - .06], ink: false });
   }
-  // a whip aerial with rags
-  const ax = -(K.w - .16), az = Math.max(ez + .35, -3.6), top = ry + 1.05; b.beam([ax, ey + .1, az], [ax - .08, top, az - .3], .045, DARK, { ink: false }); for (let i = 0; i < 4; i++) b.box(.03, .3 - i * .05, .3, i % 2 ? light : '#a3281c', { p: [ax - .08 + (i % 2) * .05, top - .16 - (i % 2) * .05, az - .44 - i * .24], r: [.12 * i, .25 * (i % 2 ? 1 : -1), 0], ink: i < 3 });
+  // the aerial, which carries the flag (Banner)
+  const ax = -(K.w - .16), az = Math.max(ez + .35, -3.6), top = ry + FLAG_UP; b.beam([ax, ey + .1, az], [ax - .08, top, az - .3], .05, DARK, { ink: false }).add(new THREE.SphereGeometry(.055, 8, 6), '#d8a23c', { p: [ax - .08, top + .03, az - .3], ink: false });
   if (K.clean) return;
   // nose: a slack chain and hazard stripes that have seen better days
   const [nz, ny] = K.n; for (let i = 0; i < 15; i++) { const t = i / 14 - .5; b.add(new THREE.TorusGeometry(.075, .026, 4, 8), '#8f8478', { p: [t * K.w * 1.5, ny + .02 - (.25 - t * t) * .75, nz + .1], r: [i % 2 ? 1.35 : 0, 0, t * 1.1], s: [1.25, .8, 1], ink: false }); } b.loose = LOOSE[0]; for (let i = 0; i < 5; i++) b.box(.15, .15, .04, i % 2 ? DARK : '#e0a238', { p: [-K.w * .7 + i * .15, ny + .06, nz + .03], r: [0, 0, -.06], ink: i === 2 }); b.loose = 0;
@@ -2266,6 +2267,59 @@ function mountGuns(R, kind, add) {
   if (spin && !R.saw) { const [n, r, w, l, metal, ring] = spin, q = new Builder(); for (let i = 0; i < n; i++) { const a = i / n * TAU; q.cyl(w, w, l, 10, metal, { p: [Math.cos(a) * r, Math.sin(a) * r, .3 + l / 2], r: FWD, ink: false }); } for (const f of [.42, .95]) q.cyl(r + w * 1.4, r + w * 1.4, .09, 18, ring, { p: [0, 0, .3 + l * f], r: FWD }); add(q, propMat, R.barrels); }
   R.load = LOAD[kind]?.(R, slide, (geo, parent) => { const m = new THREE.Mesh(geo, shotMetal); m.castShadow = m.receiveShadow = true; m.userData.shared = true; parent.add(m); return m; }); R.load?.(99, 0);
 }
+/* ---- a flag for every vehicle, on its aerial. The symbol comes from its gun and its story. All eleven are painted into one picture at the start ---- */
+const Banner = {
+  W: 384, H: 256, tex: null, mat: null, geo: {},
+  art: {                                       // cloth, paint, and the symbol around the middle (0, 0), about 100 high up and down
+    // the last barrel of water, and the drop that is gone
+    Pickup: ['#2f6f8c', '#f1e6cc', (g, P) => { P(() => { g.moveTo(-62, -58); g.lineTo(38, -58); g.quadraticCurveTo(58, 10, 38, 82); g.lineTo(-62, 82); g.quadraticCurveTo(-82, 10, -62, -58); }); P(() => { for (const y of [-30, 52]) g.rect(-84, y - 5, 144, 10); }, '#2f6f8c'); P(() => { g.moveTo(-12, -14); g.quadraticCurveTo(22, 22, -12, 40); g.quadraticCurveTo(-46, 22, -12, -14); }, '#2f6f8c'); P(() => { g.moveTo(86, -84); g.quadraticCurveTo(122, -28, 86, -18); g.quadraticCurveTo(50, -28, 86, -84); }); }],
+    // its only rocket
+    Rig: ['#4c5a30', '#f3e3c0', (g, P) => { g.rotate(.62); P(() => { g.moveTo(0, -112); g.quadraticCurveTo(38, -66, 30, 42); g.lineTo(-30, 42); g.quadraticCurveTo(-38, -66, 0, -112); }); P(() => { g.moveTo(-28, -4); g.lineTo(-64, 58); g.lineTo(-28, 44); g.closePath(); g.moveTo(28, -4); g.lineTo(64, 58); g.lineTo(28, 44); g.closePath(); }, '#c8432a'); P(() => g.arc(0, -36, 15, 0, 7), '#4c5a30'); P(() => { g.moveTo(-24, 52); g.lineTo(24, 52); g.lineTo(12, 84); g.lineTo(0, 116); g.lineTo(-12, 84); g.closePath(); }, '#f0a034'); }],
+    // the gas canister, going off
+    Brute: ['#1f5f5c', '#ffb52e', (g, P) => { P(() => { for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, r = i % 2 ? 76 : 118 + (i % 4) * 6; g.lineTo(Math.sin(a) * r * 1.16, -Math.cos(a) * r * .92); } }); P(() => { g.roundRect(-36, -44, 72, 112, 20); g.rect(-13, -66, 26, 26); g.rect(-30, -74, 60, 12); }, '#b3261a'); P(() => { g.moveTo(-36, 14); g.lineTo(36, -18); g.lineTo(36, 6); g.lineTo(-36, 38); g.closePath(); }, '#f6ead0'); }],
+    // New Year's Eve
+    Camper: ['#3a2f5e', '#ffd25e', (g, P) => { g.lineCap = 'round'; for (const [x, y, n, r, c] of [[-26, -14, 14, 84, '#ffd25e'], [92, 34, 10, 50, '#ff6f5a'], [84, -66, 8, 32, '#9be0d6']]) for (let i = 0; i < n; i++) { const a = i / n * TAU, s = Math.sin(a), k = Math.cos(a); g.strokeStyle = c; g.lineWidth = r * .09; g.beginPath(); g.moveTo(x + s * r * .28, y + k * r * .28); g.lineTo(x + s * r * .74, y + k * r * .74); g.stroke(); P(() => g.arc(x + s * r * .98, y + k * r * .98, r * .075, 0, 7), c); } }],
+    // three bombs for the school run
+    Bus: ['#e9a820', '#231d1c', (g, P) => { for (const [x, y] of [[-88, -14], [0, 12], [88, -14]]) { P(() => { g.moveTo(x, y + 84); g.quadraticCurveTo(x - 46, y + 26, x - 27, y - 14); g.quadraticCurveTo(x - 14, y - 34, x - 10, y - 48); g.lineTo(x + 10, y - 48); g.quadraticCurveTo(x + 14, y - 34, x + 27, y - 14); g.quadraticCurveTo(x + 46, y + 26, x, y + 84); }); P(() => { g.moveTo(x - 30, y - 82); g.lineTo(x + 30, y - 82); g.lineTo(x + 22, y - 44); g.lineTo(x - 22, y - 44); g.closePath(); }); P(() => g.rect(x - 31, y + 4, 62, 10), '#c8331f'); } }],
+    // the badge of the last patrol
+    Interceptor: ['#1f3157', '#e8c15a', (g, P) => { P(() => { for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, r = i % 2 ? 58 : 108; g.lineTo(Math.sin(a) * r, -Math.cos(a) * r); } }); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; P(() => g.arc(Math.sin(a) * 108, -Math.cos(a) * 108, 10, 0, 7)); } P(() => g.arc(0, 0, 46, 0, 7), '#1f3157'); P(() => { for (const s of [1, -1]) { g.roundRect(s * 14 - 8, -30, 16, 60, 5); } }, '#f3ead2'); }],
+    // the saw that went through three walls
+    Scrapper: ['#8a3b1c', '#efe2c6', (g, P) => { P(() => { for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, b = (i + .82) / 14 * TAU; g.lineTo(Math.sin(a) * 110, -Math.cos(a) * 110); g.lineTo(Math.sin(b) * 80, -Math.cos(b) * 80); } }); P(() => g.arc(0, 0, 50, 0, 7), '#8a3b1c'); P(() => g.arc(0, 0, 38, 0, 7)); P(() => { g.arc(0, 0, 13, 0, 7); for (const a of [0, 2.09, 4.19]) { g.moveTo(Math.sin(a) * 25 + 5, Math.cos(a) * 25); g.arc(Math.sin(a) * 25, Math.cos(a) * 25, 5, 0, 7); } }, '#8a3b1c'); }],
+    // the finish flag nobody waved, seen through the sight of the rifle
+    Rally: ['#efe7d4', '#1d1b20', (g, P) => { P(() => { for (let i = -5; i < 5; i++) for (let j = -3; j < 3; j++) if (i + j & 1) g.rect(i * 44, j * 44, 44, 44); }); P(() => g.arc(0, 0, 82, 0, 7), '#efe7d4'); g.strokeStyle = '#cf3420'; g.lineWidth = 15; g.beginPath(); g.arc(0, 0, 64, 0, 7); g.stroke(); P(() => { for (const a of [0, 1, 2, 3]) { g.save(); g.rotate(a * Math.PI / 2); g.rect(-6, -98, 12, 72); g.restore(); } g.rect(-7, -7, 14, 14); }, '#cf3420'); }],
+    // on fire, a little
+    Hotrod: ['#1c1819', '#f0622a', (g, P) => { const F = (k, y, c) => P(() => { const q = (x, v) => [x * k, y + v * k]; g.moveTo(...q(0, 104)); g.bezierCurveTo(...q(-92, 104), ...q(-96, 20), ...q(-56, -22)); g.bezierCurveTo(...q(-52, 4), ...q(-40, 14), ...q(-30, 12)); g.bezierCurveTo(...q(-44, -44), ...q(-6, -72), ...q(8, -116)); g.bezierCurveTo(...q(20, -66), ...q(44, -52), ...q(42, -4)); g.bezierCurveTo(...q(52, -8), ...q(58, -22), ...q(58, -36)); g.bezierCurveTo(...q(98, 20), ...q(88, 104), ...q(0, 104)); }, c); F(1.04, 0, '#e2461f'); F(.70, 31, '#ff9a2c'); F(.38, 62, '#ffe08a'); }],
+    // the last passenger
+    Hearse: ['#26212b', '#e9e0cf', (g, P) => { g.rotate(-.20); P(() => { g.moveTo(-34, -112); g.lineTo(34, -112); g.lineTo(62, -50); g.lineTo(36, 112); g.lineTo(-36, 112); g.lineTo(-62, -50); g.closePath(); }); P(() => { g.moveTo(-26, -99); g.lineTo(26, -99); g.lineTo(49, -48); g.lineTo(27, 100); g.lineTo(-27, 100); g.lineTo(-49, -48); g.closePath(); }, '#26212b'); P(() => { g.rect(-8, -78, 16, 130); g.rect(-34, -46, 68, 16); }); }],
+    // the sewing machine's needle and its thread
+    Buggy: ['#c9486a', '#fbf0da', (g, P) => { g.strokeStyle = '#ffd558'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(-150, 64); g.bezierCurveTo(-110, -40, -60, 120, -10, 40); g.bezierCurveTo(30, -30, 110, 20, 78, 66); g.bezierCurveTo(40, 100, 20, -20, 74, -70); g.stroke(); g.rotate(.80); P(() => { g.moveTo(0, 124); g.lineTo(-13, -88); g.quadraticCurveTo(0, -128, 13, -88); g.closePath(); }); P(() => g.ellipse(0, -84, 5, 17, 0, 0, 7), '#c9486a'); }],
+  },
+  paint() {
+    const { W, H } = this, c = document.createElement('canvas'); c.width = W * 4; c.height = H * 3; const g = c.getContext('2d'), R = rng(4711);
+    VEH_NAMES.forEach((k, n) => { const [cloth, ink, draw] = this.art[k], x = n % 4 * W, y = (n >> 2) * H; g.save(); g.translate(x, y); g.beginPath(); g.rect(2, 2, W - 4, H - 4); g.clip();
+      g.fillStyle = cloth; g.beginPath(); g.moveTo(0, 6); g.lineTo(W - 16, 8); for (let i = 0; i <= 26; i++) { const t = i / 26; g.lineTo(W - 8 - R() * (i % 5 === 2 ? 46 : 16), 8 + t * (H - 16)); } g.lineTo(0, H - 6); g.fill(); g.globalCompositeOperation = 'source-atop';   // the far edge is torn
+      g.save(); g.translate(W * .47, H / 2); g.scale(.92, .92); draw(g, (f, col = ink) => { g.fillStyle = col; g.beginPath(); f(); g.fill(); }); g.restore();
+      // worn paint, dust from below, folds, the weave, a seam along the pole
+      for (let i = 0; i < 260; i++) { const a = R() * W, b = R() * H, r = 1 + R() * R() * 7; g.globalAlpha = .25 + R() * .4; g.fillStyle = cloth; g.beginPath(); g.ellipse(a, b, r * 1.6, r * .6, R() * 3, 0, 7); g.fill(); }
+      for (let i = 0; i < 16; i++) { const a = R() * W, b = R() * H, r = 24 + R() * 60, G = g.createRadialGradient(a, b, 2, a, b, r); G.addColorStop(0, R() > .5 ? 'rgba(74,46,26,.34)' : 'rgba(196,150,96,.26)'); G.addColorStop(1, 'rgba(90,60,35,0)'); g.globalAlpha = 1; g.fillStyle = G; g.fillRect(a - r, b - r, r * 2, r * 2); }
+      const D = g.createLinearGradient(0, 0, 0, H); D.addColorStop(.45, 'rgba(120,80,46,0)'); D.addColorStop(1, 'rgba(120,80,46,.38)'); g.fillStyle = D; g.fillRect(0, 0, W, H); g.globalAlpha = .07; for (let i = 0; i < W; i += 3) { g.fillStyle = i % 2 ? '#000' : '#fff'; g.fillRect(i, 0, 1, H); } for (let i = 0; i < H; i += 3) { g.fillStyle = i % 2 ? '#000' : '#fff'; g.fillRect(0, i, W, 1); }
+      g.globalAlpha = .55; g.fillStyle = '#2a201a'; g.fillRect(0, 0, 5, H); g.globalAlpha = .5; g.strokeStyle = '#efe2c6'; g.lineWidth = 2; g.setLineDash([9, 7]); g.beginPath(); g.moveTo(16, 8); g.lineTo(16, H - 8); g.moveTo(16, 15); g.lineTo(W - 40, 17); g.moveTo(16, H - 15); g.lineTo(W - 40, H - 17); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+      g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 3; i++) { const a = W * (.18 + R() * .74), b = R() > .5 ? H * (.07 + R() * .10) : H * (.83 + R() * .10), r = 4 + R() * 5; g.beginPath(); for (let j = 0; j < 9; j++) g.lineTo(a + Math.sin(j / 9 * TAU) * r * (.6 + R() * .7), b + Math.cos(j / 9 * TAU) * r * (.6 + R() * .7)); g.fill(); } g.restore(); });   // a few shots went through
+    const t = this.tex = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  },
+  // the cloth hangs on the pole and runs in waves toward its free end
+  init() {
+    const m = this.mat = new THREE.MeshLambertMaterial({ map: this.paint(), alphaTest: .5, side: THREE.DoubleSide, emissive: '#fff', emissiveMap: this.tex, emissiveIntensity: .42 });   // thin cloth: some light comes through, so the symbol reads from the shady side too
+    m.onBeforeCompile = sh => { sh.uniforms.uTime = uTime; sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+      uniform float uTime; attribute vec2 aAt; vec3 wave(vec2 a){ float s = a.x, t = uTime*7.5 + dot(modelMatrix[3].xz, vec2(.03, .05)), k = s*(.35 + .65*s); return vec3(k*(.17*sin(s*6.2 - t + a.y*.9) + .05*sin(s*13. - t*1.7 + a.y*2.)), -.10*s*s + .035*k*sin(s*5. - t*.8 + 1.), 0.); }`)
+      .replace('#include <beginnormal_vertex>', `vec3 objectNormal = normal; { float e = .03; vec3 a = wave(aAt), b = wave(aAt + vec2(e, 0.)), c = wave(aAt + vec2(0., e)); objectNormal = normalize(vec3(1., 0., 0.) + vec3(0., -(c.x - a.x)/(e*.84), (b.x - a.x)/(e*1.28))); }`)
+      .replace('#include <begin_vertex>', 'vec3 transformed = position + wave(aAt);'); };
+  },
+  hang(R, kind) {
+    if (!this.mat) this.init(); const K = KIT[kind], ax = -(K.w - .16), az = Math.max(K.e[0] + .35, -3.6), low = K.e[1] + .1, top = K.r[0] + FLAG_UP, g = this.geo[kind] ||= (() => { const n = VEH_NAMES.indexOf(kind), nx = 12, ny = 4, P = [], U = [], N = [], A = [], ix = [], tall = .84, long = 1.28; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const s = i / nx, v = j / ny, d = (top - .04 - v * tall - low) / (top - low); P.push(.08 * (1 - d), -v * tall, .3 * (1 - d) - s * long); U.push((n % 4 + .008 + s * .984) / 4, 1 - ((n >> 2) + .012 + v * .976) / 3); N.push(1, 0, 0); A.push(s, v); if (i && j) { const q = j * (nx + 1) + i; ix.push(q, q - 1, q - nx - 2, q, q - nx - 2, q - nx - 1); } } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); q.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); q.setAttribute('aAt', new THREE.Float32BufferAttribute(A, 2)); q.setIndex(ix); q.computeBoundingSphere(); q.boundingSphere.radius += .3; return q; })();
+    const m = R.flag = new THREE.Mesh(g, this.mat); m.name = 'flag'; m.userData.shared = true; m.castShadow = true; m.receiveShadow = false; m.position.set(ax - .08, top - .04, az - .3); m.rotation.y = .55; R.body.add(m);   // it blows out to the side, so that you can read it from behind too
+  },
+};
 function makeRig(kind, paint) {                // builds one vehicle; other players get one each
   const V = VEH[kind], rig = { root: new THREE.Group(), body: new THREE.Group(), wheels: [], brakeMat: null, paint, kind, V, dmg: { value: 0 } }, W = PAINTS[paint] || PAINTS.White, shop = SHOP.get(kind + paint) || {}, b = shop.b ||= twin(() => { const b = new Builder(); BODIES[kind](b, W); wasteland(b, kind, W); return b; }); rig.mat = wreckMat(rig.dmg); rig.parts = []; rig.shop = shop; SHOP.delete(kind + paint); SHOP.set(kind + paint, shop); if (SHOP.size > 16) { const [k, o] = SHOP.entries().next().value; SHOP.delete(k); for (const q of Object.values(o)) for (const g of [q, q.far]) g?.geo?.dispose(); }
   const add = (q, mat, parent = rig.body) => { const m = new THREE.Mesh(q.geo || (q.geo = q.build()), mat); m.castShadow = m.receiveShadow = true; parent.add(m); if (q.far) { q.far.geo ||= q.far.build(); rig.parts.push([m, q.geo, q.far.geo]); } return m; };
@@ -2276,7 +2330,7 @@ function makeRig(kind, paint) {                // builds one vehicle; other play
   const F = wheel(V.wrF || V.wr, V.tyre * (V.wrF ? .7 : 1)), Q = V.wrF ? wheel(V.wr, V.tyre) : F, spots = [[V.tw, V.wb], [-V.tw, V.wb], [V.tw, -V.wb], [-V.tw, -V.wb]]; if (V.six) spots.push([V.tw, -V.wb + V.wr * 2.15], [-V.tw, -V.wb + V.wr * 2.15]);
   spots.forEach(([x, z], i) => { const r = i < 2 ? V.wrF || V.wr : V.wr, pivot = new THREE.Group(), spin = new THREE.Group(); pivot.position.set(x, r, z); rig.root.add(pivot); pivot.add(spin); add(i < 2 ? F : Q, propMat, spin); rig.wheels.push({ pivot, spin, x, z, r }); });   // front left, front right, rear left, rear right, extras
   { const B = V.box?.rect || [-V.wb - 1, V.wb + 1, V.tw + .3], q = rig.blob = new THREE.Mesh(BLOB_GEO, BLOB_MAT); q.name = 'blob'; q.scale.set(B[2] * 2 + 1.5, 1, B[1] - B[0] + 1.5); q.position.set(0, .07, (B[0] + B[1]) / 2); q.renderOrder = 6; rig.root.add(q); }
-  mountGuns(rig, kind, add); rig.root.add(rig.body); rig.root.rotation.order = 'YXZ'; scene.add(rig.root); return rig;
+  mountGuns(rig, kind, add); Banner.hang(rig, kind); rig.root.add(rig.body); rig.root.rotation.order = 'YXZ'; scene.add(rig.root); return rig;
 }
 function dropRig(rig) { scene.remove(rig.root); const kept = new Set(rig.parts.flatMap(p => [p[1], p[2]])); rig.root.traverse(o => { if (o.isMesh && !o.userData.shared && !kept.has(o.geometry)) o.geometry.dispose(); }); rig.brakeMat.dispose(); rig.mat.dispose(); }
 let INK = true, rig = null;
