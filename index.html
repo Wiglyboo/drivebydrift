@@ -3215,10 +3215,12 @@ function thumbs() {
   }
   Ring.bind(); drawGarage();
 }
+// what a gun does per second when every shot hits: a full round and the cooling after it. Fire goes on burning in between
+const gunPower = G => G.damage * G.count * G.burst * G.shots / ((G.shots - 1) / G.rate + G.cool) + (G.burn || 0);
 function drawGarage() {
   const v = VEH[Net.kind], k = Net.kind, bar = (n, f) => { const L = VEH_NAMES.map(q => f(VEH[q])), lo = Math.min(...L), hi = Math.max(...L), p = x => Math.round(12 + 88 * (x - lo) / (hi - lo)) + '%'; return `<span>${n}</span><u style="--v:${p(f(v))};--a:${p(L.reduce((a, b) => a + b) / L.length)}"></u>`; };
   if (v) for (const e of document.querySelectorAll('.spec')) { const tale = e.classList.contains('tale'), [story, [word, mood], engine, body, gone] = TALES[k];
-    e.innerHTML = `${tale ? '' : `<h3>${VEH_LABEL(k)}</h3>`}<div class="gunline"><img alt="" src="${GUNSHOT[k] || ''}"><div><h4>${v.gun.name}</h4><p>${v.gun.text}</p></div></div><p class="tip"><span>${v.beat}</span></p><i>${bar('Speed', q => q.top + heavy(q) * CONFIG.truck.momentum)}${bar('Acceleration', q => q.engine)}${bar('Health', q => q.hp)}${bar('Ramming', q => q.ram)}${bar('Grip', q => q.grip)}${bar('Turning', q => q.turn * q.quick)}<em>average of all vehicles</em></i>${tale ? `<div class="story"><h4>Its story<mark class="${mood}">${word}</mark></h4><p>${story}</p><dl><dt>Engine</dt><dd>${engine}</dd><dt>Body</dt><dd>${body}</dd><dt>Missing</dt><dd>${gone}</dd></dl></div>` : ''}`;
+    e.innerHTML = `${tale ? '' : `<h3>${VEH_LABEL(k)}</h3>`}<div class="gunline"><img alt="" src="${GUNSHOT[k] || ''}"><div><h4>${v.gun.name}</h4><p>${v.gun.text}</p></div></div><p class="tip"><span>${v.beat}</span></p><i>${bar('Speed', q => q.top + heavy(q) * CONFIG.truck.momentum)}${bar('Acceleration', q => q.engine)}${bar('Health', q => q.hp)}${bar('Damage / second', q => gunPower(q.gun))}${bar('Ramming', q => q.ram)}${bar('Grip', q => q.grip)}${bar('Turning', q => q.turn * q.quick)}<em>average of all vehicles</em></i>${tale ? `<div class="story"><h4>Its story<mark class="${mood}">${word}</mark></h4><p>${story}</p><dl><dt>Engine</dt><dd>${engine}</dd><dt>Body</dt><dd>${body}</dd><dt>Missing</dt><dd>${gone}</dd></dl></div>` : ''}`;
     const t = e.querySelector('.tip'); t.title = 'How to beat it'; t.dataset.icon = 'shield'; t.style.setProperty('--i', iconURL('shield')); t.firstChild.insertAdjacentHTML('afterbegin', '<b>Against it:</b> '); }
   for (const b of document.querySelectorAll('.garage button')) b.setAttribute('aria-checked', b.dataset.k === Net.kind); if ($('carName')) Ring.draw(); }
 
