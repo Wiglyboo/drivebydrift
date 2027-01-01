@@ -622,14 +622,14 @@ const CONFIG = {
   },
   modes: ['pit'],           // the game modes players can choose, the first one is standard: pit = Arena, lap = Death race, zone = Zone battle
   arena: {                  // Arena: everyone against everyone in a colosseum, most points win
-    at: [-690, 400], radius: 138,                        // where it stands, metres from the middle to the wall
+    at: [-690, 400], radius: 165.6,                        // where it stands, metres from the middle to the wall
     killPoints: 100,                                     // points for a kill. Damage gives 1 point for each health taken, shields included
     seconds: 240, endSeconds: 15, cars: 8,               // length of a match, final standings, cars on the sand
     mound: 4.2, rim: 2.6,                                // height of the hill in the middle, and of the bank along the wall
     hold: { grip: 1.6, turn: 1.0, even: .5 },            // every vehicle holds the road well here: grip and turning for all, and how far the vehicles are brought together in both (0 = as in the table, 1 = all alike). Speed and acceleration still follow the weight
     old: { fastTurn: 1.3, trail: 5.6, turn: 75, shift: 9 },   // the earlier controls, used here only: turn rate at top speed (rad/s), grip, how far the pointer turns (degrees) and slides (metres) the drone view
     domes: [11, 9],                                      // radius of the round ramps near the wall and near the hill
-    grass: { rings: [[5, 32, 60], [9, 66, 116]], size: [8, 11.5], gap: 8, step: .95, near: 16, shown: 1.6, shade: 17 },   // patches of tall grass: how many between which distances from the middle, half length, room between them, metres between tufts; a car in it is seen from this close, or this many seconds after a shot or a hit
+    grass: { rings: [[5, 38, 72], [9, 79, 139]], size: [8, 11.5], gap: 8, step: .95, near: 16, shown: 1.6, shade: 17 },   // patches of tall grass: how many between which distances from the middle, half length, room between them, metres between tufts; a car in it is seen from this close, or this many seconds after a shot or a hit
     pillars: 8, lateSeconds: 20,                         // broken columns to hide behind; nobody can join in the last seconds
   },
   race: {                   // Death race: laps of the track round the Scrap Arena
@@ -3410,7 +3410,7 @@ function drawGarage() {
    and sends its state. Other trucks are drawn slightly in the past, blended between updates.
    Everything received comes from another person's browser, so it is checked before use.
    Changing the terrain or message layout? Raise PROTOCOL so old and new versions don't mix.  */
-const PROTOCOL = 28, APP_ID = 'dune-and-tide-q7m2x9';
+const PROTOCOL = 29, APP_ID = 'dune-and-tide-q7m2x9';
 const num = (v, a, b) => typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : null;
 const cleanName = s => String(s ?? '').replace(/[^\p{L}\p{N}\p{Emoji_Presentation} _.'-]/gu, '').trim().slice(0, 14);
 const utf = new TextEncoder(), unutf = new TextDecoder(), hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join('');
@@ -5192,7 +5192,7 @@ const RELIC = {
   init() {
     for (const k in this.near) { const p = PROPS[k], q = twin(() => { const b = new Builder(); this[k](b); return b; }), mk = g => { const G = g.build(), V = G.attributes.color.array, L = new Float32Array(V.length / 3); if (p.tint) for (let i = 0; i < L.length; i++) L[i] = Math.abs(V[i * 3] - V[i * 3 + 2]) > .002 ? 1 : 0; G.setAttribute('aPlain', new THREE.BufferAttribute(L, 1));   // only what is pure white takes the colour of its thing
       const m = new THREE.InstancedMesh(G, propMat, p.max); m.count = 0; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; if (p.tint) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(p.max * 3).fill(1), 3); scene.add(m); return m; }; p.mesh.visible = false; this.list.push({ p, d: this.near[k] ** 2, fine: mk(q), far: mk(q.far) }); }
-    const R = rng(2027), up = new V3(0, 1, 0), n = new V3(), Q = new THREE.Quaternion(), Y = new THREE.Quaternion(), D = RAMPS.filter(r => r.type === 'dome'); for (const k in this.LITTER) { const [N, f] = this.LITTER[k], b = new Builder(); f(b); const m = new THREE.InstancedMesh(b.build(), propMat, N), A = []; for (let i = 0; i < N * 4 && A.length < N; i++) {
+    const R = rng(2027), up = new V3(0, 1, 0), n = new V3(), Q = new THREE.Quaternion(), Y = new THREE.Quaternion(), D = RAMPS.filter(r => r.type === 'dome'); for (const k in this.LITTER) { const [N0, f] = this.LITTER[k], N = Math.round(N0 * (PIT.R / 138) ** 2), b = new Builder(); f(b); const m = new THREE.InstancedMesh(b.build(), propMat, N), A = []; for (let i = 0; i < N * 4 && A.length < N; i++) {
       const a = R() * TAU, r = Math.sqrt(R()) * (PIT.R - 3), x = PIT.X + Math.sin(a) * r, z = PIT.Z + Math.cos(a) * r; if (D.some(q => Math.hypot(q.x - x, q.z - z) < q.R + 1)) continue; const y = groundAt(x, z), e = .5; n.set(groundAt(x - e, z) - groundAt(x + e, z), 2 * e, groundAt(x, z - e) - groundAt(x, z + e)).normalize(); Q.setFromUnitVectors(up, n).multiply(Y.setFromAxisAngle(up, R() * TAU)); const s = .8 + R() * .7; A.push([x, z, new M4().compose(new V3(x, y - .012, z), Q, new V3(s, s, s)).elements]); }
       m.count = 0; m.castShadow = false; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); this.litter.push({ m, A }); }
     const was = scene.onBeforeRender; scene.onBeforeRender = (r, s, c, t) => { was?.call(scene, r, s, c, t); this.sort(c); };
