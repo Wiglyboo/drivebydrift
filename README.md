@@ -6,7 +6,7 @@ A car battle on a breakable 4 km desert island, for one player or several togeth
 - **Death race**: three laps of a 4 km track with shortcuts, jumps and wrecking balls, eight cars. Guns are live from the start. First across the line wins; wrecks do not count towards the result. Leave the track for more than 5 seconds and homing missiles come down on you until you are back on it.
 - **Zone battle**: race to a marked zone, then wreck everyone in it. Five zones, two minutes each.
 
-In a Zone battle the driver with the most wrecks carries a bounty. One gun per vehicle, each with its own character (for example a rocket launcher on the War Rig, a burning oil thrower on the Hot Rod, a sticking canister on the Brute), two power-ups on the ground (repair and shield), eleven wasteland vehicles, computer drivers to fill the gaps, cel-shaded. A repair works at once. A shield is carried until you use it: a second layer of health for 5 seconds, half as big as the vehicle's own.
+In a Zone battle the driver with the most wrecks carries a bounty. One gun per vehicle, each with its own character (for example a rocket launcher on the War Rig, a burning oil thrower on the Hot Rod, a sticking canister on the Brute), two power-ups on the ground (repair and shield), eleven wasteland vehicles, computer drivers to fill the gaps, cel-shaded. A repair works at once. A shield is carried until you use it: a second layer of health for 5 seconds, half as big as the vehicle's own. On the War Rig, hold the left button on a target until the ring turns red and let go: the rocket follows it, until that driver rolls or shoves. A short click fires straight ahead.
 
 A wrecked car comes back at the same place, as a ghost for 3 seconds: it drives, but cannot shoot or be shot.
 
