@@ -31,6 +31,7 @@
   #grade { position: fixed; inset: 0; pointer-events: none;
     background: radial-gradient(ellipse at 50% 45%, rgba(255,190,110,0) 55%, rgba(110,45,30,.16) 100%), linear-gradient(to bottom, rgba(255,205,140,.10), rgba(255,150,80,.05)); }
   #bleed { position: fixed; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 1; } #bleed i { position: absolute; left: -25vh; top: -10vh; width: 50vh; height: 20vh; visibility: hidden; background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(170,10,6,.92), rgba(178,16,8,.62) 34%, rgba(190,24,12,.22) 66%, rgba(190,24,12,0)); will-change: transform, opacity; }
+  #bleed i.near { left: -38vh; top: -15vh; width: 76vh; height: 30vh; background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(92,0,4,1), rgba(104,0,5,.86) 36%, rgba(120,2,6,.4) 68%, rgba(120,2,6,0)); }
   #lockRing { position: fixed; left: -56px; top: -56px; width: 112px; height: 112px; z-index: 5; pointer-events: none; fill: none; stroke: #ffd27a; stroke-width: 4; filter: drop-shadow(0 0 1.5px rgba(28,21,18,.9)); } #lockRing circle { stroke-width: 1.5; stroke-dasharray: 6 7; } #lockRing.full { stroke: #ff3b2a; } #lockRing.full circle { stroke-dasharray: none; stroke-width: 3; } #lockRing[hidden] { display: none; }
   #sand, #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; }
   #sand { background: radial-gradient(ellipse at 50% 55%, rgba(214,168,108,.80), #c9985c 62%); }
@@ -236,7 +237,7 @@
 <div id="boot"><div class="logo" role="img" aria-label="Rust in Pieces"><span class="rust" aria-hidden="true" data-t="Rust">Rust</span><span class="bits" aria-hidden="true"><b>I</b><b>n</b> <b>P</b><b>i</b><b>e</b><b>c</b><b>e</b><b>s</b></span></div><i></i><p id="bootText" role="status">Loading the island…</p></div>
 <canvas id="view"></canvas>
 <div id="grade"></div>
-<div id="sand"></div><div id="hurt"></div><div id="bleed"><i></i><i></i><i></i><i></i></div>
+<div id="sand"></div><div id="hurt"></div><div id="bleed"><i></i><i></i><i></i><i></i><i class="near"></i></div>
 
 <div id="hud" hidden>
   <div id="stats"><div id="rank"><span>1</span><sup>st</sup><small></small></div><div><div id="score">0</div><p id="best"></p><p id="place">Scrap Arena</p></div><b id="gain" aria-hidden="true"></b></div>
@@ -361,6 +362,7 @@
 
 /* ===== 1. CONFIG ==================================================================== */
 const CONFIG = {
+  lockSpeed: 1.05,                             // a rocket that follows a car, compared with one fired straight
   truck: {
     topSpeed: 132,          // km/h on packed sand
     boostSpeed: 178,        // km/h with boost held
@@ -3104,7 +3106,7 @@ function drawGarage() {
    and sends its state. Other trucks are drawn slightly in the past, blended between updates.
    Everything received comes from another person's browser, so it is checked before use.
    Changing the terrain or message layout? Raise PROTOCOL so old and new versions don't mix.  */
-const PROTOCOL = 26, APP_ID = 'dune-and-tide-q7m2x9';
+const PROTOCOL = 27, APP_ID = 'dune-and-tide-q7m2x9';
 const num = (v, a, b) => typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : null;
 const cleanName = s => String(s ?? '').replace(/[^\p{L}\p{N}\p{Emoji_Presentation} _.'-]/gu, '').trim().slice(0, 14);
 const utf = new TextEncoder(), unutf = new TextDecoder(), hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join('');
@@ -4286,7 +4288,7 @@ const Guns = {
   },
   arcs(G) { return G.kind === 'lob' || G.kind === 'can' || G.kind === 'oil'; },   // thrown in an arc
   shot(F, G, x, y, z, w, d, ty, i, ph, real, home) {   // straight shots come down from the gun to FLY above the line between the two cars and stay there
-    const q = { F, G, real, w, w0: w, x, y, z, v: G.speed, vy: 0, base: F.T.y, high: y - F.T.y, to: ty - FLY, d, down: Math.min(d * .6, 18), run: 0, age: 0, left: G.range, bounce: G.bounce || 0, ph, mesh: null, tick: 0, home: home || '' }; if (home) q.left *= 1.4;
+    const q = { F, G, real, w, w0: w, x, y, z, v: G.speed, vy: 0, base: F.T.y, high: y - F.T.y, to: ty - FLY, d, down: Math.min(d * .6, 18), run: 0, age: 0, left: G.range, bounce: G.bounce || 0, ph, mesh: null, tick: 0, home: home || '' }; if (home) { q.left *= 1.4; q.v *= CONFIG.lockSpeed; }
     if (this.arcs(G)) { const lob = G.kind === 'lob', l = lob ? clamp(d, 14, G.range) + (i - 1) * 3.5 : clamp(d, 5, G.range), time = lob ? .7 + l / 75 : l / G.speed; q.v = l / time; q.vy = (ty - .7 - y + 13 * time * time) / time; q.left = 1e9; }
     const c = G.kind === 'rocket' ? FIREWORK[i % 5] : G.color, m = q.mesh = shotModel(F, G, c); q.color = tmpC.set(c).toArray(); m.position.set(x, y, z); m.rotation.y = w; if (G.kind === 'bullet') m.children[0].scale.z = .5; scene.add(m);
     { const P = G.kind === 'oil' ? [x, y, z] : ROUND[F.kind] ? this.spot(F, ROUND[F.kind], i) : this.tip(F), v = F.T.vx * Math.sin(w) + F.T.vz * Math.cos(w); q.ox = P[0] - x; q.oy = P[1] - y; q.oz = P[2] - z; if (Math.hypot(q.ox, q.oy, q.oz) > 12) q.ox = q.oy = q.oz = 0; q.cx = F.T.vx - Math.sin(w) * v; q.cz = F.T.vz - Math.cos(w) * v; q.glide = clamp(26 / G.speed, .10, .5); [q.lx, q.ly, q.lz] = [x + q.ox, y + q.oy, z + q.oz]; m.position.set(q.lx, q.ly, q.lz); m.rotation.x = -(F.elev || 0); }   // you see it leave from where it lay, and its path runs into the one that counts within a few metres
@@ -4510,7 +4512,7 @@ const Hud = {
   },
   update(dt) {
     if (game.mode !== 'play') return; const t = now(); this.hit *= Math.exp(-5 * dt); $('hurt').style.opacity = (Math.max(this.hit * .22, Me.hp < Me.max * .3 && !Me.dead ? .22 + .12 * Math.sin(t * 6) : 0)).toFixed(2); this.sand = (this.sand || 0) + ((Me.blind && !Me.dead ? 1 : 0) - (this.sand || 0)) * damp(6, dt); $('sand').style.opacity = (this.sand * .96).toFixed(2);
-    const lost = Race.on && M.ph === 'race' && !Me.dead && !Race.done(Me), offT = lost && Me.off > .8 ? Math.max(0, R$.offSeconds - Me.off) : -1, wrong = lost && offT < 0 && Me.wrong > 1.2, inc = Me.dead || offT >= 0 || wrong ? null : Lock.coming() || Battle.missiles.filter(m => m.to === Me.id).sort((a, b) => a.d - b.d)[0]; const can = !Me.dead && offT < 0 && !wrong && Hazard.cans.some(c => c.O === Me); if (can) { setText($('warn'), `Canister on you! ${[BINDS.rollL, BINDS.rollR].map(b => keyName(b[0] || b[1])).filter(Boolean).join(' or ')}`); $('warn').classList.add('now'); } $('warn').hidden = !can && !inc && offT < 0 && !wrong; if (offT >= 0 || wrong) { $('warn').classList.toggle('now', offT === 0); setText($('warn'), wrong ? 'Wrong way' : `${Me.cut ? 'You cut the track, go back' : 'Back on the track'}${offT > 0 ? ': ' + Math.ceil(offT) : '!'}`); if (offT >= 0 && (this.beep -= dt) < 0) { this.beep = offT > 0 ? .5 : .16; Sound.blip('square', offT > 0 ? 900 : 1500, 800, .05, .11); } } if (inc && !can) { const close = !inc.sky && !inc.aim && inc.d < B$.missileSpeed * .8 || !!inc.rocket; setText($('warn'), inc.rocket ? 'Rocket on you!' : inc.aim ? 'Someone is locking on to you' : close ? 'Nitro now!' : 'Missile incoming'); $('warn').classList.toggle('now', close); if ((this.beep -= dt) < 0) { this.beep = clamp(inc.d / 170, .07, .6); Sound.blip('square', close ? 1500 : 1050, 1000, .05, .13); } }
+    const lost = Race.on && M.ph === 'race' && !Me.dead && !Race.done(Me), offT = lost && Me.off > .8 ? Math.max(0, R$.offSeconds - Me.off) : -1, wrong = lost && offT < 0 && Me.wrong > 1.2, inc = Me.dead || offT >= 0 || wrong ? null : Battle.missiles.filter(m => m.to === Me.id).sort((a, b) => a.d - b.d)[0]; const can = !Me.dead && offT < 0 && !wrong && Hazard.cans.some(c => c.O === Me); if (can) { setText($('warn'), `Canister on you! ${[BINDS.rollL, BINDS.rollR].map(b => keyName(b[0] || b[1])).filter(Boolean).join(' or ')}`); $('warn').classList.add('now'); } $('warn').hidden = !can && !inc && offT < 0 && !wrong; if (offT >= 0 || wrong) { $('warn').classList.toggle('now', offT === 0); setText($('warn'), wrong ? 'Wrong way' : `${Me.cut ? 'You cut the track, go back' : 'Back on the track'}${offT > 0 ? ': ' + Math.ceil(offT) : '!'}`); if (offT >= 0 && (this.beep -= dt) < 0) { this.beep = offT > 0 ? .5 : .16; Sound.blip('square', offT > 0 ? 900 : 1500, 800, .05, .11); } } if (inc && !can) { const close = !inc.sky && inc.d < B$.missileSpeed * .8; setText($('warn'), close ? 'Nitro now!' : 'Missile incoming'); $('warn').classList.toggle('now', close); if ((this.beep -= dt) < 0) { this.beep = clamp(inc.d / 170, .07, .6); Sound.blip('square', close ? 1500 : 1050, 1000, .05, .13); } }
     if ((this.t -= dt) > 0) return; this.t = .1; const inside = Battle.inZone(Me), z = `Zone ${M.i + 1} of ${B$.zones}`, left = Math.ceil(M.t); let a = '', hot = inside;
     if (M.ph === 'start') { a = Pit.on ? 'The arena opens in' : Race.on ? 'The race starts in' : 'Race to zone 1 starts in'; if (left !== this.count && left <= 3 && left > 0) { this.count = left; toast(String(left), 1); Sound.blip('square', 520, 500, .12, .14); } } else if (M.ph === 'end') { const w = Battle.byId(M.w); a = M.w === Me.id ? 'You win!' : w ? `${w.name} wins` : 'Match over'; } else if (Race.on) { const p = M.r[Me.id], W = Me.wait && Race.order()[0] || Me; hot = false; a = p ? `Finished ${ord(p)}` : Object.keys(M.r).length ? `Lap ${Race.lap(W)} of ${R$.laps}. Race ends in` : `Lap ${Race.lap(W)} of ${R$.laps}`; } else if (Pit.on) { const L = Battle.table()[0]; hot = M.t < 30; a = `${fmt(Battle.points(Me.id))} pts`; } else a = Me.dead ? z : z + ': ' + (Me.losing ? 'losing points, get back in' : inside ? 'wreck them' : M.ph === 'race' && !M.r[Me.id] ? 'get there first' : 'get in the zone');
     setText($('mTitle'), a); setText($('mTime'), mmss(Race.on && M.ph === 'race' ? Race.clock() : M.t + .99)); $('guns').classList.toggle('locked', on(Me, 'safe') && !Me.dead && M.ph !== 'start'); $('match').classList.toggle('hot', hot); $('match').classList.toggle('lose', !!Me.losing); $('score').classList.toggle('lose', !!Me.losing); this.board(); { const H = M.h && M.ph !== 'end' && Battle.byId(M.h), e = $('bty'); e.hidden = !H || Pit.on; if (H && !Pit.on) { setText(e.firstChild, H === Me ? 'Bounty on you' : `Bounty on ${H.name}`); setText(e.lastChild, '+' + Battle.bounty()); e.classList.toggle('me', H === Me); } }
@@ -4568,7 +4570,7 @@ const Lock = {
     let n = 0; for (const q of Guns.shots) if (q.home === O.id) { this.loose(q); n++; } if (this.O === O) { this.k = 0; this.beep = .4; Sound.blip('square', 300, 160, .16, .12); } if (this.goal === O.id) this.goal = ''; for (const b of Battle.bots.values()) if (b.mind?.lkO === O) { b.mind.lk = 0; if (Math.random() < .5) { b.mind.slipTo = O; b.mind.slipAt = now(); } }
     if (O.me && (n || O.lockBy && now() - O.lockAt < 1)) { O.lockBy = ''; if (n) { Stunts.add('Shook it off', 60, .6); Sound.blip('sine', 500, 1200, .2, .2); } }
   },
-  coming() { let b = null; for (const q of Guns.shots) if (q.home === Me.id) { const d = Math.hypot(q.x - truck.x, q.z - truck.z); if (!b || d < b.d) b = { d, rocket: 1 }; } return b || (Me.lockBy && now() - Me.lockAt < .9 ? { d: 110, aim: 1 } : null); },
+  coming() { let b = null; for (const q of Guns.shots) if (q.home === Me.id) { const d = Math.hypot(q.x - truck.x, q.z - truck.z); if (!b || d < b.d) b = { d, x: q.x, z: q.z }; } return b && b.d < 95 ? b : null; },
   draw() {
     const e = this.ring ||= $('lockRing'), O = this.O; if (O) { const V = this.V.set(O.T.x, O.T.y + 1.2, O.T.z).project(camera), full = this.k >= 1; e.style.transform = `translate(${((V.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - V.y) / 2 * innerHeight).toFixed(1)}px) scale(${lerp(1.7, .9, ease(this.k)).toFixed(3)}) rotate(${full ? 45 : (this.k * 130).toFixed(0)}deg)`; e.classList.toggle('full', full); } if (this.off !== !O) e.toggleAttribute('hidden', this.off = !O);
   },
@@ -4576,11 +4578,17 @@ const Lock = {
 /* ---- a red bleed at the edge of the screen, on the side the hit came from. Every attacker has their own, and it follows while you turn ---- */
 const Bleed = {
   L: [], V: new V3(),
-  init() { if (!this.L.length) this.L = [...$('bleed').children].map(e => ({ e, to: 0, v: 0, on: false })); },
+  init() { if (!this.L.length) this.L = [...$('bleed').querySelectorAll('i:not(.near)')].map(e => ({ e, to: 0, v: 0, on: false })); },
   hit(A, d) { this.init(); const t = now(); let q = this.L.find(q => q.A === A) || this.L.find(q => t > q.to); if (!q) q = this.L.reduce((a, b) => a.to < b.to ? a : b); q.v = clamp(Math.max(t < q.to && q.A === A ? q.v * clamp((q.to - t) / .9, 0, 1) : 0, .38) + d * .014, 0, 1); q.A = A; q.x = A.T.x; q.z = A.T.z; q.to = t + 1.25; },
   draw() {
     this.init(); const t = now(), V = this.V; for (const q of this.L) { const k = Me.dead || game.mode !== 'play' ? 0 : clamp((q.to - t) / .9, 0, 1) * (q.v || 0), show = k > .01; if (q.on !== show) { q.on = show; q.e.style.visibility = show ? 'visible' : 'hidden'; } if (!show) continue; if (q.A && !q.A.dead) { q.x = q.A.T.x; q.z = q.A.T.z; }
-      camera.getWorldDirection(V); const x = q.x - truck.x, z = q.z - truck.z, l = Math.hypot(V.x, V.z) || 1, f = (x * V.x + z * V.z) / l, r = (-x * V.z + z * V.x) / l, a = Math.atan2(r, f), s = Math.sin(a), c = Math.cos(a), m = Math.max(Math.abs(s), Math.abs(c)); q.e.style.opacity = k.toFixed(2); q.e.style.transform = `translate(${(50 * s / m).toFixed(1)}vw, ${(-50 * c / m).toFixed(1)}vh) rotate(${(a * 57.2958).toFixed(1)}deg)`; }
+      this.place(q.e, q.x, q.z, k); }
+    this.rocket();
+  },
+  place(e, px, pz, k, big = 1) { const V = this.V; camera.getWorldDirection(V); const x = px - truck.x, z = pz - truck.z, l = Math.hypot(V.x, V.z) || 1, f = (x * V.x + z * V.z) / l, r = (-x * V.z + z * V.x) / l, a = Math.atan2(r, f), s = Math.sin(a), c = Math.cos(a), m = Math.max(Math.abs(s), Math.abs(c)); e.style.opacity = k.toFixed(2); e.style.transform = `translate(${(50 * s / m).toFixed(1)}vw, ${(-50 * c / m).toFixed(1)}vh) rotate(${(a * 57.2958).toFixed(1)}deg) scale(${big.toFixed(2)})`; },
+  rocket() {                                   // a rocket is after you: dark red on its side, darker and wider the closer it is, with a quicker beep
+    const e = this.near ||= $('bleed').querySelector('.near'), b = Me.dead || game.mode !== 'play' ? null : Lock.coming(), t = now(); if (this.seen !== !!b) { this.seen = !!b; e.style.visibility = b ? 'visible' : 'hidden'; this.beep = 0; } if (!b) return;
+    const k = clamp(1 - (b.d - 8) / 87, 0, 1); this.place(e, b.x, b.z, .22 + .78 * k, .7 + .65 * k); if (t > this.beep) { this.beep = t + clamp(b.d / 260, .07, .34); Sound.blip('square', 1100 + 500 * k, 1000, .05, .12); }
   },
 };
 /* ---- wrecks: the car comes apart into its own pieces. Panels, wheels and the gun fly off, bounce and lie where they fall; a burnt shell with its frame stays and smokes, then sinks into the sand.
