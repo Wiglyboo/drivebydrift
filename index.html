@@ -30,9 +30,9 @@
   /* Warm colour grade: a cheap overlay instead of a post-processing pass */
   #grade { position: fixed; inset: 0; pointer-events: none;
     background: radial-gradient(ellipse at 50% 45%, rgba(255,190,110,0) 55%, rgba(110,45,30,.16) 100%), linear-gradient(to bottom, rgba(255,205,140,.10), rgba(255,150,80,.05)); }
-  #bleed { position: fixed; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 1; } #bleed i { position: absolute; left: -25vh; top: -10vh; width: 50vh; height: 20vh; visibility: hidden; background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(170,10,6,.92), rgba(178,16,8,.62) 34%, rgba(190,24,12,.22) 66%, rgba(190,24,12,0)); will-change: transform, opacity; }
-  #bleed i.light { background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255,62,48,.95), rgba(255,70,54,.6) 36%, rgba(255,84,66,.2) 68%, rgba(255,84,66,0)); }
-  #bleed i.near { left: -38vh; top: -15vh; width: 76vh; height: 30vh; background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(92,0,4,1), rgba(104,0,5,.86) 36%, rgba(120,2,6,.4) 68%, rgba(120,2,6,0)); }
+  #bleed { position: fixed; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 1; } #bleed i { position: absolute; left: -27vh; top: -8.5vh; width: 54vh; height: 17vh; visibility: hidden; background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(172,10,6,.96), rgba(178,14,8,.8) 36%, rgba(188,22,12,.36) 62%, rgba(190,24,12,.08) 80%, rgba(190,24,12,0) 90%); will-change: transform, opacity; }
+  #bleed i.light { background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255,54,40,1), rgba(255,62,46,.82) 36%, rgba(255,76,58,.36) 62%, rgba(255,84,66,.08) 78%, rgba(255,84,66,0) 88%); }
+  #bleed i.near { left: -40vh; top: -13vh; width: 80vh; height: 26vh; background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(92,0,4,1), rgba(102,0,5,.92) 40%, rgba(116,2,6,.48) 66%, rgba(120,2,6,.1) 82%, rgba(120,2,6,0) 92%); }
   #lockRing { position: fixed; left: -56px; top: -56px; width: 112px; height: 112px; z-index: 5; pointer-events: none; fill: none; stroke: #ffd27a; stroke-width: 4; filter: drop-shadow(0 0 1.5px rgba(28,21,18,.9)); } #lockRing circle { stroke-width: 1.5; stroke-dasharray: 6 7; } #lockRing.full { stroke: #ff3b2a; } #lockRing.full circle { stroke-dasharray: none; stroke-width: 3; } #lockRing[hidden] { display: none; }
   #sand, #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; }
   #sand { background: radial-gradient(ellipse at 50% 55%, rgba(214,168,108,.80), #c9985c 62%); }
