@@ -3884,7 +3884,7 @@ const Pick = {                                 // what lies on the ground: a too
       g.position.set(s.x, s.y, s.z); g.scale.setScalar(Math.max(.01, grow)); item.position.y = 1.55 + Math.sin(t * 2.4 + s.x) * .16; item.rotation.set(0, t * 1.7 + i, .12); item.children[1].visible = INK; ring.scale.setScalar(2.3 + Math.sin(t * 3 + i) * .12); ring.position.y = .3; icon.position.y = 4.1 + Math.sin(t * 2.4 + s.x) * .16; icon.scale.setScalar(1.7);
     });
     if (!Battle.held() && M.ph !== 'end') for (const F of Battle.locals()) for (let i = 0; i < SPOTS.length; i++) {
-      const s = SPOTS[i]; if (s.down > t || Math.abs(s.x - F.T.x) > 3.4 || Math.abs(s.z - F.T.z) > 3.4 || Math.abs(F.T.y - s.y) > 4) continue; const k = lying(i), free = F.slots.indexOf(0), no = m => { if (F.me && !(F.told > t)) { F.told = t + 4; tip(m); } };
+      const s = SPOTS[i]; if (s.down > t || Math.abs(s.x - F.T.x) > 3.4 || Math.abs(s.z - F.T.z) > 3.4 || F.T.y - s.y > 8 || F.T.y - s.y < -4) continue; const k = lying(i), free = F.slots.indexOf(0), no = m => { if (F.me && !(F.told > t)) { F.told = t + 4; tip(m); } };
       if (k === FIX && F.hp >= F.max) { no('Your health is full'); continue; } if (k === SHIELD && free < 0) { no('You already carry a shield'); continue; }
       Net.cast('g', [i, s.n]); this.take(i); Fx.ring(s.x, s.y, s.z, 3.4, POWERS[k].c, .35); if (k === SHIELD) F.slots[free] = k; else Battle.cast(F, k, 1); if (F.me) { Sound.chime(2); if (k === SHIELD) { const e = $('slots').children[free]; e.classList.remove('got'); void e.offsetWidth; e.classList.add('got'); } Hud.t = 0; } break;
     }
