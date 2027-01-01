@@ -308,7 +308,7 @@
 
   /* the map bottom left and the dial bottom right: same size, same height */
   #right, body.pit #right { left: var(--l); right: auto; top: auto; bottom: var(--b); width: 136px; justify-items: start; } body.pit #frame { padding: 3px; width: 136px; height: 136px; } body.pit #map { width: 130px; height: 130px; } #notices { bottom: calc(var(--b) + 148px); }
-  #speedo { transform: scale(1.3); transform-origin: 100% 100%; right: var(--r); bottom: var(--b); } #pause .spec { grid-row: 2 / 4; } #pause .nav { grid-row: 2 / 4; }
+  #speedo { transform: scale(1.3); transform-origin: 100% 100%; right: var(--r); bottom: var(--b); } #pause:not(.swap) :is(.spec, .nav) { grid-row: 2 / 4; } #swap[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -381,6 +381,7 @@
   <div class="info"><div id="pauseInfo" class="chips"></div></div>
   <nav class="nav"><button class="go" id="bResume">Resume</button><button id="bInvite2">Copy invite link</button><button data-open="help">How to play</button><button data-open="controls">Controls</button><button data-open="settings">Settings</button><button id="bQuit">Leave to main menu</button></nav>
   <div class="spec"></div>
+  <div class="shop" id="swap" hidden><div class="garage" role="radiogroup" aria-label="Vehicle"></div></div>
 </section>
 
 <div class="sheet" id="settings" role="dialog" aria-label="Settings" hidden><div><h2>Settings</h2><div class="tabs" role="tablist"></div><section>
@@ -3102,8 +3103,8 @@ function showUI() {
   if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
 }
 function pause() {
-  const place = Battle.rank(Me.id); saveBest(); game.mode = 'pause'; keys.clear(); held.clear();
-  $('pauseInfo').innerHTML = [[ord(place), 'Place'], [fmt(Battle.points(Me.id)), 'Points'], [Battle.kills(Me.id), 'Kills'], [M.x[Me.id] || 0, 'Deaths']].map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join(''); showUI(); Sound.update(.1, false); Net.beat(true);
+  const place = Battle.rank(Me.id), swap = Lobby.ai; $('pause').classList.toggle('swap', swap); $('swap').hidden = !swap; saveBest(); game.mode = 'pause'; keys.clear(); held.clear();
+  $('pauseInfo').innerHTML = [[ord(place), 'Place'], [fmt(Battle.points(Me.id)), 'Points'], [Battle.kills(Me.id), 'Kills'], [M.x[Me.id] || 0, 'Deaths']].map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join(''); showUI(); if (swap) $('swap').querySelector('[aria-checked=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); Sound.update(.1, false); Net.beat(true);
 }
 function resume() { Menu.open(''); game.mode = 'play'; Guns.live = false; showUI(); Sound.start(); last = performance.now(); Net.beat(true); }
 
@@ -3640,7 +3641,7 @@ const Net = {
     });
   },
   saveName() { const n = cleanName($('name').value); if (n) this.name = n; $('name').value = this.name; store('name', this.name); this.beat(true); },
-  setKind(k) { const r = Me.hp / Me.max; this.kind = k; Me.max = B$.health[k]; Me.hp = r * Me.max; store('vehicle', k); setVehicle(k, this.paint); rig.root.visible = !Me.dead || game.mode === 'title'; drawGarage(); this.beat(true); },
+  setKind(k) { const r = Me.hp / Me.max; this.kind = k; Me.max = B$.health[k]; Me.hp = r * Me.max; store('vehicle', k); setVehicle(k, this.paint); rig.root.visible = !Me.dead || game.mode === 'title'; if (game.mode === 'pause') poseTruck(truck, rig, 1 / 60); drawGarage(); this.beat(true); },
   setPaint(c) { this.paint = c; store('paint', c); setVehicle(this.kind, c); drawGarage(); for (const b of $('paints').children) b.setAttribute('aria-checked', b.dataset.c === c); this.beat(true); },
   bindUI() {
     if (!PAINT_NAMES.includes(this.paint)) this.paint = 'White'; if (!VEH_NAMES.includes(this.kind)) this.kind = VEH_NAMES[0];
@@ -3884,9 +3885,9 @@ const Pick = {                                 // what lies on the ground: a too
       g.position.set(s.x, s.y, s.z); g.scale.setScalar(Math.max(.01, grow)); item.position.y = 1.55 + Math.sin(t * 2.4 + s.x) * .16; item.rotation.set(0, t * 1.7 + i, .12); item.children[1].visible = INK; ring.scale.setScalar(2.3 + Math.sin(t * 3 + i) * .12); ring.position.y = .3; icon.position.y = 4.1 + Math.sin(t * 2.4 + s.x) * .16; icon.scale.setScalar(1.7);
     });
     if (!Battle.held() && M.ph !== 'end') for (const F of Battle.locals()) for (let i = 0; i < SPOTS.length; i++) {
-      const s = SPOTS[i]; if (s.down > t || Math.abs(s.x - F.T.x) > 3.4 || Math.abs(s.z - F.T.z) > 3.4 || F.T.y - s.y > 8 || F.T.y - s.y < -4) continue; const k = lying(i), free = F.slots.indexOf(0), no = m => { if (F.me && !(F.told > t)) { F.told = t + 4; tip(m); } };
+      const s = SPOTS[i]; if (s.down > t || Math.abs(s.x - F.T.x) > 4.08 || Math.abs(s.z - F.T.z) > 4.08 || F.T.y - s.y > 8 || F.T.y - s.y < -4) continue; const k = lying(i), free = F.slots.indexOf(0), no = m => { if (F.me && !(F.told > t)) { F.told = t + 4; tip(m); } };
       if (k === FIX && F.hp >= F.max) { no('Your health is full'); continue; } if (k === SHIELD && free < 0) { no('You already carry a shield'); continue; }
-      Net.cast('g', [i, s.n]); this.take(i); Fx.ring(s.x, s.y, s.z, 3.4, POWERS[k].c, .35); if (k === SHIELD) F.slots[free] = k; else Battle.cast(F, k, 1); if (F.me) { Sound.chime(2); if (k === SHIELD) { const e = $('slots').children[free]; e.classList.remove('got'); void e.offsetWidth; e.classList.add('got'); } Hud.t = 0; } break;
+      Net.cast('g', [i, s.n]); this.take(i); Fx.ring(s.x, s.y, s.z, 4.08, POWERS[k].c, .35); if (k === SHIELD) F.slots[free] = k; else Battle.cast(F, k, 1); if (F.me) { Sound.chime(2); if (k === SHIELD) { const e = $('slots').children[free]; e.classList.remove('got'); void e.offsetWidth; e.classList.add('got'); } Hud.t = 0; } break;
     }
   },
   take(i, n = SPOTS[i].n) { const s = SPOTS[i]; s.n = n + 1; s.down = now() + B$.pickupSeconds; this.t = 0; },
